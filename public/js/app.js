@@ -21,24 +21,54 @@ const LAST_VIEW_KEY = 'aibp_last_view';
 // ── TOAST ──────────────────────────────────────────────────────────────────
 function showToast(msg, type = 'success') {
   const c = document.getElementById('toast-container');
+  if (!c) return;
   const t = document.createElement('div');
+  const body = document.createElement('span');
+  const close = document.createElement('button');
   const bg = type === 'success' ? '#16a34a' : type === 'error' ? '#dc2626' : '#d97706';
   applyInlineStyles(t, {
     background: bg,
     color: 'white',
-    padding: '10px 16px',
+    padding: '10px 12px 10px 16px',
     borderRadius: '8px',
     fontSize: '13.5px',
     fontFamily: "'DM Sans', sans-serif",
     boxShadow: '0 4px 16px rgba(0,0,0,0.25)',
-    maxWidth: '340px',
+    maxWidth: '420px',
     lineHeight: '1.4',
     animation: 'slideIn 0.2s ease',
     pointerEvents: 'auto',
+    display: 'grid',
+    gridTemplateColumns: 'minmax(0, 1fr) 24px',
+    gap: '10px',
+    alignItems: 'start',
   });
-  t.textContent = msg;
+  applyInlineStyles(body, {
+    overflowWrap: 'anywhere',
+    paddingTop: '1px',
+  });
+  applyInlineStyles(close, {
+    width: '24px',
+    height: '24px',
+    border: '0',
+    borderRadius: '6px',
+    background: 'rgba(255,255,255,0.18)',
+    color: 'white',
+    cursor: 'pointer',
+    fontSize: '16px',
+    lineHeight: '1',
+    fontFamily: "'DM Sans', sans-serif",
+  });
+  body.textContent = msg;
+  close.type = 'button';
+  close.textContent = 'x';
+  close.setAttribute('aria-label', 'Close notification');
+  close.title = 'Close';
+  close.addEventListener('click', () => t.remove());
+  t.setAttribute('role', type === 'error' ? 'alert' : 'status');
+  t.appendChild(body);
+  t.appendChild(close);
   c.appendChild(t);
-  setTimeout(() => t.remove(), 3500);
 }
 
 function applyInlineStyles(element, styles) {
@@ -280,6 +310,36 @@ window.addEventListener('popstate', () => {
   const routed = viewForAppPath(window.location.pathname) || 'chat';
   switchView(routed, {fromPopState: true});
 });
+
+function aiRunUsageSummary(run) {
+  const usage = run?.usage || run?.metadata?.usage || {};
+  const model = (Array.isArray(usage.models) && usage.models[0]) || run?.model || run?.metadata?.model || '';
+  const provider = (Array.isArray(usage.providers) && usage.providers[0]) || run?.provider || run?.metadata?.provider || '';
+  const providerName = provider && typeof providerLabel === 'function' ? providerLabel(provider) : provider;
+  const parts = [];
+  if (model) parts.push(`${providerName ? providerName + ' ' : ''}${model}`);
+  if (usage.has_cost && Number.isFinite(Number(usage.cost))) parts.push(`${formatAiRunCost(usage.cost)} consumed`);
+  if (Number(usage.total_tokens) > 0) parts.push(`${Number(usage.total_tokens).toLocaleString()} tokens`);
+  return parts.join(' · ');
+}
+
+function formatAiRunCost(cost) {
+  const value = Number(cost);
+  if (!Number.isFinite(value)) return '$0.00';
+  if (value > 0 && value < 0.01) return `$${value.toFixed(4)}`;
+  return `$${value.toFixed(2)}`;
+}
+
+function aiRunUsageDetailsHtml(result) {
+  const summary = aiRunUsageSummary(result);
+  if (!summary) return '';
+  const usage = result?.usage || result?.metadata?.usage || {};
+  const entries = Array.isArray(usage.entries) ? usage.entries : [];
+  const generationIds = entries.map(entry => entry.generation_id).filter(Boolean).slice(0, 5);
+  const lines = [summary];
+  if (generationIds.length) lines.push(`Provider generations: ${generationIds.join(', ')}`);
+  return `<div class="translate-review-section"><strong>Run Cost</strong>${renderTranslationList(lines, 'No usage returned.')}</div>`;
+}
 
 // ── EXISTING HELPERS ──────────────────────────────────────────────────────
 function toggleKey(btn) {

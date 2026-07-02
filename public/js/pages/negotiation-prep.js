@@ -122,11 +122,13 @@ async function loadNegotiationPrepHistory() {
     const data = await r.json();
     App.negotiationPrep.history = data.items || [];
     card.style.display = App.negotiationPrep.history.length ? 'block' : 'none';
-    list.innerHTML = App.negotiationPrep.history.map(run => `<div class="council-row negotiation-prep-history-row">
+    list.innerHTML = App.negotiationPrep.history.map(run => {
+      const usageMeta = aiRunUsageSummary(run);
+      return `<div class="council-row negotiation-prep-history-row">
       <div class="council-row-head negotiation-prep-history-row-head">
         <div>
           <div class="council-card-title">${esc(run.title || 'Negotiation prep')}</div>
-          <div class="council-card-meta">${esc(run.completed_at ? new Date(run.completed_at).toLocaleString() : run.status || 'queued')}${run.court ? ' · ' + esc(run.court) : ''}</div>
+          <div class="council-card-meta">${esc(run.completed_at ? new Date(run.completed_at).toLocaleString() : run.status || 'queued')}${run.court ? ' · ' + esc(run.court) : ''}${usageMeta ? ' · ' + esc(usageMeta) : ''}</div>
         </div>
         <span class="council-status ${esc(run.status || 'pending')}">${esc(run.status || 'pending')}</span>
       </div>
@@ -134,7 +136,8 @@ async function loadNegotiationPrepHistory() {
         <button class="btn-secondary" type="button" onclick="openNegotiationPrepRun('${esc(run.id)}')">Open</button>
         <button class="btn-secondary danger" type="button" onclick="deleteNegotiationPrepRun('${esc(run.id)}')">Delete</button>
       </div>
-    </div>`).join('');
+    </div>`;
+    }).join('');
   } catch(e) {
     card.style.display = 'none';
   }
@@ -402,9 +405,11 @@ function renderNegotiationPrepResult() {
   if (!result || !grid || !preview || !side) return;
   grid.style.display = 'grid';
   const config = result.config || {};
-  if (meta) meta.textContent = `${config.party_role || 'neutral analysis'}${config.court ? ' · ' + config.court : ''}${config.jurisdiction ? ' · ' + config.jurisdiction : ''}`;
+  const usageMeta = aiRunUsageSummary(result);
+  if (meta) meta.textContent = [config.party_role || 'neutral analysis', config.court, config.jurisdiction, usageMeta].filter(Boolean).join(' · ');
   preview.innerHTML = sanitizeDraftHtml(negotiationReportStyles() + negotiationPrepReportHtml(result, false));
   side.innerHTML = `
+    ${aiRunUsageDetailsHtml(result)}
     <div class="translate-review-section"><strong>Warnings</strong>${renderTranslationList(result.warnings || [], 'Human legal review required.')}</div>
     <div class="translate-review-section"><strong>Agent Trace</strong>${renderTranslationList((result.agentic_review?.agent_trace || []).map(step => `${step.step_name || 'agent'}: ${step.status || 'unknown'}`), 'No agent trace returned.')}</div>
     <div class="translate-review-section"><strong>Sources</strong>${renderTranslationList((result.sources || []).map(negotiationSourceLabel), 'No source documents returned.')}</div>

@@ -17,6 +17,7 @@ from app.core.database import SessionLocal, get_db
 from app.core.deps import get_current_user, require_workspace_member
 from app.core.json_utils import json_loads
 from app.core.llm import complete_with_configured_llm, configured_llm_provider, get_runtime_settings_with_secrets
+from app.core.llm_usage import collect_llm_usage, summarize_llm_usage
 from app.core.jobs import add_job_event, create_job, format_job, update_job_status
 from app.core.models import DraftRun, Job, KnowledgeChunk, KnowledgeDocument, Matter, User, utcnow
 from app.core.pagination import page_query_response
@@ -90,6 +91,7 @@ def _format_draft(run: DraftRun) -> dict:
         "sources": json_loads(run.sources_json, []),
         "provider": run.provider,
         "model": run.model,
+        "usage": config.get("usage"),
         "agentic_review": config.get("agentic_review") or config.get("drafting_trace", {}).get("agentic_review") or {},
         "status": run.status,
         "error": run.error,
@@ -222,6 +224,13 @@ def _estimate_tokens(*parts: str) -> int:
     return max(1, sum(len(part or "") for part in parts) // 4)
 
 
+def _prompt_excerpt(value: Any, limit: int) -> str:
+    text = "" if value is None else str(value)
+    if len(text) <= limit:
+        return text
+    return text[:limit].rstrip() + "\n\n[Input truncated for prompt size control. Full user input remains stored in the run record.]"
+
+
 def _call_json(
     settings: dict,
     *,
@@ -338,7 +347,7 @@ def _intake_step(settings: dict, details: str, *, model: str, tone: str) -> dict
         data = _call_json(
             settings,
             system=system,
-            user={"task": "intake", "tone": tone, "details": details},
+            user={"task": "intake", "tone": tone, "details": _prompt_excerpt(details, 20000)},
             model=model,
             max_tokens=1200,
         )
@@ -375,12 +384,12 @@ def _plan_and_draft_step(settings: dict, intake: dict[str, Any], *, tone: str, s
             "task": "plan_and_draft",
             "document_type": intake.get("document_type") or "",
             "tone": tone,
-            "jurisdiction": intake.get("jurisdiction") or "",
+            "jurisdiction": _prompt_excerpt(intake.get("jurisdiction") or "", 1000),
             "audience": intake.get("audience") or "",
-            "parties": intake.get("parties") or "",
-            "facts": intake.get("facts") or "",
-            "key_terms": intake.get("key_terms") or "",
-            "instructions": intake.get("instructions") or "",
+            "parties": _prompt_excerpt(intake.get("parties") or "", 4000),
+            "facts": _prompt_excerpt(intake.get("facts") or "", 12000),
+            "key_terms": _prompt_excerpt(intake.get("key_terms") or "", 4000),
+            "instructions": _prompt_excerpt(intake.get("instructions") or "", 4000),
             "source_context": source_context[:6000],
         },
         model=model,
@@ -631,7 +640,9 @@ def _draft(body: DraftRequest, *, tone: str, source_context: str, progress_callb
 
 def _result_payload(body: DraftRequest, *, tone: str, source_context: str, sources: list[dict], progress_callback: Callable[[str, int, dict[str, Any] | None], None] | None = None) -> dict:
     try:
-        result = _draft(body, tone=tone, source_context=source_context, progress_callback=progress_callback)
+        with collect_llm_usage() as usage_entries:
+            result = _draft(body, tone=tone, source_context=source_context, progress_callback=progress_callback)
+        result["usage"] = summarize_llm_usage(usage_entries)
     except (json.JSONDecodeError, ValueError) as exc:
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=f"Drafting model returned an invalid response: {exc}")
     except Exception as exc:
@@ -654,6 +665,7 @@ def _result_payload(body: DraftRequest, *, tone: str, source_context: str, sourc
         "drafting_trace": result.get("drafting_trace") or {},
         "agentic_review": result.get("agentic_review") or result.get("drafting_trace", {}).get("agentic_review") or {},
         "token_usage": result.get("token_usage") or {},
+        "usage": result.get("usage") or {},
         "provider": result.get("provider"),
         "model": result.get("model"),
         "_intake": result.get("intake") or {},
@@ -679,6 +691,7 @@ def _save_draft_run(db: Session, *, workspace_id: str, user: User, body: DraftRe
                 "drafting_trace": payload.get("drafting_trace") or {},
                 "agentic_review": payload.get("agentic_review") or {},
                 "token_usage": payload.get("token_usage") or {},
+                "usage": payload.get("usage") or {},
             },
             sort_keys=True,
         ),

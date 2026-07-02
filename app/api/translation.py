@@ -19,6 +19,7 @@ from app.core.deps import get_current_user, require_workspace_member
 from app.core.document_indexer import _extract_chunks
 from app.core.json_utils import json_loads
 from app.core.llm import complete_with_configured_llm, configured_llm_provider, get_runtime_settings_with_secrets
+from app.core.llm_usage import collect_llm_usage, summarize_llm_usage
 from app.core.models import Matter, TranslationRun, User, utcnow
 from app.core.pagination import page_query_response
 from app.core.storage import ALLOWED_EXTENSIONS
@@ -50,6 +51,7 @@ class TranslationTextIn(BaseModel):
 
 
 def _format_translation(run: TranslationRun) -> dict:
+    quality_check = json_loads(run.quality_check_json, {})
     return {
         "id": run.id,
         "workspace_id": run.workspace_id,
@@ -65,7 +67,8 @@ def _format_translation(run: TranslationRun) -> dict:
         "translated_text": run.translated_text,
         "translator_notes": json_loads(run.translator_notes_json, []),
         "warnings": json_loads(run.warnings_json, []),
-        "quality_check": json_loads(run.quality_check_json, {}),
+        "quality_check": quality_check,
+        "usage": quality_check.get("usage") if isinstance(quality_check, dict) else None,
         "preserved_terms": json_loads(run.preserved_terms_json, []),
         "provider": run.provider,
         "model": run.model,
@@ -440,6 +443,7 @@ def _result_payload(result: dict, *, source_type: str, source_filename: str | No
         "warnings": warnings,
         "preserved_terms": result.get("preserved_terms") or [],
         "quality_check": result.get("quality_check") or {"human_review_required": True},
+        "usage": result.get("usage") or {},
         "provider": result.get("provider"),
         "model": result.get("model"),
     }
@@ -476,7 +480,7 @@ def _save_translation_run(
         translated_text=payload["translated_text"],
         translator_notes_json=json.dumps(payload["translator_notes"], sort_keys=True),
         warnings_json=json.dumps(payload["warnings"], sort_keys=True),
-        quality_check_json=json.dumps(payload["quality_check"], sort_keys=True),
+        quality_check_json=json.dumps({**(payload["quality_check"] or {}), "usage": payload.get("usage") or {}}, sort_keys=True),
         preserved_terms_json=json.dumps(payload["preserved_terms"], sort_keys=True),
         provider=payload.get("provider"),
         model=payload.get("model"),
@@ -502,7 +506,9 @@ def _run_translation(*, text: str, source_type: str, source_filename: str | None
     if len(text) > 120_000:
         raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Source text is too large for one translation request")
     try:
-        result = _translate(text, source_language=source_language, target_language=target_language, mode=mode, context=context)
+        with collect_llm_usage() as usage_entries:
+            result = _translate(text, source_language=source_language, target_language=target_language, mode=mode, context=context)
+        result["usage"] = summarize_llm_usage(usage_entries)
     except HTTPException:
         raise
     except (json.JSONDecodeError, ValueError) as exc:

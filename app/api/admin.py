@@ -12,7 +12,26 @@ from app.core.audit import record_audit_event
 from app.core.database import get_db
 from app.core.deps import require_system_admin
 from app.core.json_utils import json_loads
-from app.core.models import AuditEvent, SessionToken, User, Workspace, WorkspaceMember, utcnow
+from app.core.models import (
+    ArbitrationPrepOutput,
+    ArbitrationPrepRun,
+    AuditEvent,
+    ContractReviewOutput,
+    ContractReviewRun,
+    DraftRun,
+    LitigationPrepOutput,
+    LitigationPrepRun,
+    MediationPrepOutput,
+    MediationPrepRun,
+    NegotiationPrepOutput,
+    NegotiationPrepRun,
+    SessionToken,
+    TranslationRun,
+    User,
+    Workspace,
+    WorkspaceMember,
+    utcnow,
+)
 from app.core.security import hash_password
 from app.core.validation import normalize_email, validate_choice
 
@@ -127,6 +146,145 @@ def _format_activity_event(event: AuditEvent, actor: User | None = None, workspa
         "summary": _activity_summary(event),
         "metadata": json_loads(event.metadata_json, {}),
     }
+
+
+def _usage_number(value) -> float | None:
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _usage_int(value) -> int:
+    try:
+        return int(value or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
+def _usage_model(provider: str | None, model: str | None, usage: dict) -> tuple[str | None, str | None]:
+    providers = usage.get("providers") if isinstance(usage.get("providers"), list) else []
+    models = usage.get("models") if isinstance(usage.get("models"), list) else []
+    return (providers[0] if providers else provider, models[0] if models else model)
+
+
+def _format_consumption_row(
+    *,
+    run_id: str,
+    workflow: str,
+    title: str,
+    status_value: str,
+    created_at,
+    completed_at,
+    actor: User | None,
+    workspace: Workspace | None,
+    provider: str | None,
+    model: str | None,
+    usage: dict,
+    exact_cost: bool,
+) -> dict:
+    cost = _usage_number(usage.get("cost"))
+    prompt_tokens = _usage_int(usage.get("prompt_tokens"))
+    completion_tokens = _usage_int(usage.get("completion_tokens"))
+    total_tokens = _usage_int(usage.get("total_tokens")) or prompt_tokens + completion_tokens
+    resolved_provider, resolved_model = _usage_model(provider, model, usage)
+    return {
+        "id": f"{workflow}:{run_id}",
+        "run_id": run_id,
+        "workflow": workflow,
+        "title": title,
+        "status": status_value,
+        "provider": resolved_provider,
+        "model": resolved_model,
+        "prompt_tokens": prompt_tokens,
+        "completion_tokens": completion_tokens,
+        "total_tokens": total_tokens,
+        "cost": cost,
+        "currency": usage.get("currency") or "USD",
+        "exact_cost": bool(exact_cost and cost is not None),
+        "usage_source": "provider" if exact_cost and cost is not None else ("estimated_tokens" if total_tokens else "untracked"),
+        "calls": _usage_int(usage.get("calls")),
+        "created_at": created_at.isoformat() if created_at else None,
+        "completed_at": completed_at.isoformat() if completed_at else None,
+        "user": {
+            "id": actor.id,
+            "display_name": actor.display_name,
+            "email": actor.email,
+            "username": actor.username,
+        } if actor else None,
+        "workspace": {
+            "id": workspace.id,
+            "name": workspace.name,
+            "slug": workspace.slug,
+        } if workspace else None,
+    }
+
+
+def _append_output_usage_rows(
+    db: Session,
+    rows: list[dict],
+    *,
+    run_model,
+    output_model,
+    workflow: str,
+    user_id: str | None,
+    workspace_id: str | None,
+    date_from: datetime | None,
+    date_to: datetime | None,
+) -> None:
+    query = (
+        select(run_model, output_model, User, Workspace)
+        .join(output_model, output_model.run_id == run_model.id)
+        .outerjoin(User, User.id == run_model.created_by_user_id)
+        .outerjoin(Workspace, Workspace.id == run_model.workspace_id)
+    )
+    if user_id:
+        query = query.where(run_model.created_by_user_id == user_id)
+    if workspace_id:
+        query = query.where(run_model.workspace_id == workspace_id)
+    if date_from:
+        query = query.where(run_model.created_at >= date_from)
+    if date_to:
+        query = query.where(run_model.created_at <= date_to)
+    for run, output, actor, workspace_row in db.execute(query).all():
+        metadata = json_loads(output.metadata_json, {})
+        usage = metadata.get("usage") if isinstance(metadata.get("usage"), dict) else {}
+        rows.append(
+            _format_consumption_row(
+                run_id=run.id,
+                workflow=workflow,
+                title=run.title,
+                status_value=run.status,
+                created_at=run.created_at,
+                completed_at=run.completed_at,
+                actor=actor,
+                workspace=workspace_row,
+                provider=metadata.get("provider"),
+                model=metadata.get("model"),
+                usage=usage,
+                exact_cost=bool(usage.get("has_cost")),
+            )
+        )
+
+
+def _matches_consumption_search(row: dict, search: str | None) -> bool:
+    if not search:
+        return True
+    term = search.strip().lower()
+    haystack = " ".join(
+        str(value or "")
+        for value in [
+            row.get("workflow"),
+            row.get("title"),
+            row.get("provider"),
+            row.get("model"),
+            row.get("status"),
+            row.get("user", {}).get("display_name") if row.get("user") else "",
+            row.get("user", {}).get("email") if row.get("user") else "",
+            row.get("workspace", {}).get("name") if row.get("workspace") else "",
+        ]
+    ).lower()
+    return term in haystack
 
 
 def _activity_query(
@@ -329,6 +487,203 @@ async def export_activity_csv(
         media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": 'attachment; filename="activity-log.csv"'},
     )
+
+
+@router.get("/ai-consumption")
+async def list_ai_consumption(
+    user_id: str | None = None,
+    workspace_id: str | None = None,
+    workflow: str | None = None,
+    date_from: datetime | None = None,
+    date_to: datetime | None = None,
+    search: str | None = None,
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=50, ge=1, le=200),
+    _admin: User = Depends(require_system_admin),
+    db: Session = Depends(get_db),
+):
+    rows: list[dict] = []
+
+    if workflow in (None, "", "mediation_prep"):
+        query = (
+            select(MediationPrepRun, MediationPrepOutput, User, Workspace)
+            .join(MediationPrepOutput, MediationPrepOutput.run_id == MediationPrepRun.id)
+            .outerjoin(User, User.id == MediationPrepRun.created_by_user_id)
+            .outerjoin(Workspace, Workspace.id == MediationPrepRun.workspace_id)
+        )
+        if user_id:
+            query = query.where(MediationPrepRun.created_by_user_id == user_id)
+        if workspace_id:
+            query = query.where(MediationPrepRun.workspace_id == workspace_id)
+        if date_from:
+            query = query.where(MediationPrepRun.created_at >= date_from)
+        if date_to:
+            query = query.where(MediationPrepRun.created_at <= date_to)
+        for run, output, actor, workspace_row in db.execute(query).all():
+            metadata = json_loads(output.metadata_json, {})
+            usage = metadata.get("usage") if isinstance(metadata.get("usage"), dict) else {}
+            rows.append(
+                _format_consumption_row(
+                    run_id=run.id,
+                    workflow="mediation_prep",
+                    title=run.title,
+                    status_value=run.status,
+                    created_at=run.created_at,
+                    completed_at=run.completed_at,
+                    actor=actor,
+                    workspace=workspace_row,
+                    provider=metadata.get("provider"),
+                    model=metadata.get("model"),
+                    usage=usage,
+                    exact_cost=bool(usage.get("has_cost")),
+                )
+            )
+
+    if workflow in (None, "", "arbitration_prep"):
+        _append_output_usage_rows(
+            db,
+            rows,
+            run_model=ArbitrationPrepRun,
+            output_model=ArbitrationPrepOutput,
+            workflow="arbitration_prep",
+            user_id=user_id,
+            workspace_id=workspace_id,
+            date_from=date_from,
+            date_to=date_to,
+        )
+
+    if workflow in (None, "", "litigation_prep"):
+        _append_output_usage_rows(
+            db,
+            rows,
+            run_model=LitigationPrepRun,
+            output_model=LitigationPrepOutput,
+            workflow="litigation_prep",
+            user_id=user_id,
+            workspace_id=workspace_id,
+            date_from=date_from,
+            date_to=date_to,
+        )
+
+    if workflow in (None, "", "negotiation_prep"):
+        _append_output_usage_rows(
+            db,
+            rows,
+            run_model=NegotiationPrepRun,
+            output_model=NegotiationPrepOutput,
+            workflow="negotiation_prep",
+            user_id=user_id,
+            workspace_id=workspace_id,
+            date_from=date_from,
+            date_to=date_to,
+        )
+
+    if workflow in (None, "", "contract_review"):
+        _append_output_usage_rows(
+            db,
+            rows,
+            run_model=ContractReviewRun,
+            output_model=ContractReviewOutput,
+            workflow="contract_review",
+            user_id=user_id,
+            workspace_id=workspace_id,
+            date_from=date_from,
+            date_to=date_to,
+        )
+
+    if workflow in (None, "", "draft"):
+        query = (
+            select(DraftRun, User, Workspace)
+            .outerjoin(User, User.id == DraftRun.created_by_user_id)
+            .outerjoin(Workspace, Workspace.id == DraftRun.workspace_id)
+        )
+        if user_id:
+            query = query.where(DraftRun.created_by_user_id == user_id)
+        if workspace_id:
+            query = query.where(DraftRun.workspace_id == workspace_id)
+        if date_from:
+            query = query.where(DraftRun.created_at >= date_from)
+        if date_to:
+            query = query.where(DraftRun.created_at <= date_to)
+        for run, actor, workspace_row in db.execute(query).all():
+            config = json_loads(run.config_json, {})
+            usage = config.get("usage") if isinstance(config.get("usage"), dict) and config.get("usage") else {}
+            if not usage:
+                usage = config.get("token_usage") if isinstance(config.get("token_usage"), dict) else {}
+            if not run.provider and not run.model and not usage:
+                continue
+            rows.append(
+                _format_consumption_row(
+                    run_id=run.id,
+                    workflow="draft",
+                    title=run.title,
+                    status_value=run.status,
+                    created_at=run.created_at,
+                    completed_at=run.completed_at,
+                    actor=actor,
+                    workspace=workspace_row,
+                    provider=run.provider,
+                    model=run.model,
+                    usage=usage,
+                    exact_cost=bool(usage.get("has_cost")),
+                )
+            )
+
+    if workflow in (None, "", "translation"):
+        query = (
+            select(TranslationRun, User, Workspace)
+            .outerjoin(User, User.id == TranslationRun.created_by_user_id)
+            .outerjoin(Workspace, Workspace.id == TranslationRun.workspace_id)
+        )
+        if user_id:
+            query = query.where(TranslationRun.created_by_user_id == user_id)
+        if workspace_id:
+            query = query.where(TranslationRun.workspace_id == workspace_id)
+        if date_from:
+            query = query.where(TranslationRun.created_at >= date_from)
+        if date_to:
+            query = query.where(TranslationRun.created_at <= date_to)
+        for run, actor, workspace_row in db.execute(query).all():
+            quality_check = json_loads(run.quality_check_json, {})
+            usage = quality_check.get("usage") if isinstance(quality_check.get("usage"), dict) else {}
+            if not run.provider and not run.model and not usage:
+                continue
+            rows.append(
+                _format_consumption_row(
+                    run_id=run.id,
+                    workflow="translation",
+                    title=f"{run.source_language} to {run.target_language}",
+                    status_value=run.status,
+                    created_at=run.created_at,
+                    completed_at=run.completed_at,
+                    actor=actor,
+                    workspace=workspace_row,
+                    provider=run.provider,
+                    model=run.model,
+                    usage=usage,
+                    exact_cost=bool(usage.get("has_cost")),
+                )
+            )
+
+    rows = [row for row in rows if _matches_consumption_search(row, search)]
+    rows.sort(key=lambda row: row.get("created_at") or "", reverse=True)
+    total = len(rows)
+    start = (page - 1) * page_size
+    items = rows[start:start + page_size]
+    known_cost = sum(float(row["cost"] or 0) for row in rows if row.get("exact_cost"))
+    return {
+        "items": items,
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+        "summary": {
+            "known_cost": round(known_cost, 8),
+            "currency": "USD",
+            "total_tokens": sum(_usage_int(row.get("total_tokens")) for row in rows),
+            "exact_cost_rows": sum(1 for row in rows if row.get("exact_cost")),
+            "estimated_or_untracked_rows": sum(1 for row in rows if not row.get("exact_cost")),
+        },
+    }
 
 
 @router.get("/users")

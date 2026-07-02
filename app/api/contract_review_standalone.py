@@ -26,6 +26,7 @@ from app.core.error_sanitizer import sanitize_provider_error
 from app.core.jobs import add_job_event, create_job, format_job, update_job_status
 from app.core.json_utils import json_loads
 from app.core.llm import configured_llm_provider, get_runtime_settings_with_secrets
+from app.core.llm_usage import collect_llm_usage, summarize_llm_usage
 from app.core.pagination import page_query_response
 from app.core.secrets import decrypt_secret
 from app.core.task_control import run_background_job
@@ -228,8 +229,9 @@ def _format_clause(clause: ContractClause) -> dict[str, Any]:
     }
 
 
-def _format_run_row(run: ContractReviewRun) -> dict[str, Any]:
+def _format_run_row(run: ContractReviewRun, metadata: dict[str, Any] | None = None) -> dict[str, Any]:
     config = json_loads(run.config_snapshot_json, {})
+    output_metadata = metadata or {}
     return {
         "id": run.id,
         "title": run.title,
@@ -244,6 +246,9 @@ def _format_run_row(run: ContractReviewRun) -> dict[str, Any]:
         "started_at": run.started_at.isoformat() if run.started_at else None,
         "completed_at": run.completed_at.isoformat() if run.completed_at else None,
         "error": run.error,
+        "provider": output_metadata.get("provider"),
+        "model": output_metadata.get("model"),
+        "usage": output_metadata.get("usage"),
     }
 
 
@@ -271,6 +276,7 @@ def _format_persisted_run(db: Session, workspace_id: str, run_id: str) -> dict[s
         "agentic_review": metadata.get("agentic_review", {"enabled": False, "trace": []}),
         "provider": metadata.get("provider"),
         "model": metadata.get("model"),
+        "usage": metadata.get("usage"),
         "persisted": {"blueprint_id": run.blueprint_id, "run_id": run.id},
         "review_warnings": ["AI-assisted contract review. Human legal review is required before use or circulation."],
         "created_at": run.created_at.isoformat(),
@@ -386,6 +392,7 @@ def _persist_review_state(
                     "workflow": workflow,
                     "provider": provider,
                     "model": model,
+                    "usage": agentic_review.get("usage") or {},
                 },
                 sort_keys=True,
             ),
@@ -678,7 +685,13 @@ async def list_standalone_runs(
         .where(ContractReviewRun.workspace_id == workspace_id, ContractReviewRun.mode == "agentic_standalone")
         .order_by(ContractReviewRun.created_at.desc())
     )
-    return page_query_response(db, rows, _format_run_row, page=page, page_size=page_size, scalars=True)
+    payload = page_query_response(db, rows, None, page=page, page_size=page_size, scalars=True)
+    runs = payload["items"]
+    run_ids = [run.id for run in runs]
+    outputs = db.execute(select(ContractReviewOutput).where(ContractReviewOutput.run_id.in_(run_ids))).scalars().all() if run_ids else []
+    metadata_by_run = {output.run_id: json_loads(output.metadata_json, {}) for output in outputs}
+    payload["items"] = [_format_run_row(run, metadata_by_run.get(run.id, {})) for run in runs]
+    return payload
 
 
 @router.get("/runs/{run_id}")
@@ -789,25 +802,28 @@ def _execute_standalone_contract_review(
         add_job_event(db, job=job, event_type="progress", message=message, metadata={"progress": job.progress, "run_id": run_id})
         db.commit()
 
+    usage_entries: list[dict[str, Any]] = []
     try:
-        agentic_review = run_agentic_contract_review(
-            text=full_text,
-            sources=sources,
-            config=config,
-            workflow=workflow,
-            deterministic_extraction=extraction,
-            deterministic_risks=risks,
-            deterministic_negotiation_memo=deterministic_negotiation_memo,
-            deterministic_client_summary=deterministic_client_summary,
-            settings=settings,
-            tool_context={
-                "source_bundle": source_bundle,
-                "playbook": selected_playbook,
-                "playbook_clauses": playbook_clauses,
-                "supported_tools": sorted(SUPPORTED_TOOLS),
-            },
-            progress_callback=agent_progress,
-        )
+        with collect_llm_usage() as usage_entries:
+            agentic_review = run_agentic_contract_review(
+                text=full_text,
+                sources=sources,
+                config=config,
+                workflow=workflow,
+                deterministic_extraction=extraction,
+                deterministic_risks=risks,
+                deterministic_negotiation_memo=deterministic_negotiation_memo,
+                deterministic_client_summary=deterministic_client_summary,
+                settings=settings,
+                tool_context={
+                    "source_bundle": source_bundle,
+                    "playbook": selected_playbook,
+                    "playbook_clauses": playbook_clauses,
+                    "supported_tools": sorted(SUPPORTED_TOOLS),
+                },
+                progress_callback=agent_progress,
+            )
+        agentic_review["usage"] = summarize_llm_usage(usage_entries)
     except ContractReviewAgentError as exc:
         if not _is_recoverable_agent_output_error(str(exc)):
             raise
@@ -821,6 +837,7 @@ def _execute_standalone_contract_review(
             negotiation_memo_text=deterministic_negotiation_memo,
             client_summary_text=deterministic_client_summary,
         )
+        agentic_review["usage"] = summarize_llm_usage(usage_entries)
     extraction = agentic_review.get("extraction", extraction)
     risks = agentic_review.get("risk_matrix", risks)
     negotiation_memo_text = agentic_review.get("negotiation_memo") or deterministic_negotiation_memo
@@ -873,6 +890,7 @@ def _execute_standalone_contract_review(
         },
         "provider": provider,
         "model": model,
+        "usage": agentic_review.get("usage"),
         "persisted": {"blueprint_id": blueprint.id, "run_id": run_id},
         "review_warnings": ["AI-assisted contract review. Human legal review is required before use or circulation."],
     }

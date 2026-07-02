@@ -358,6 +358,7 @@ function switchSettingsTab(tab, el) {
   }
   if (tab === 'users') loadAdminUsers();
   if (tab === 'activity') loadAdminActivity();
+  if (tab === 'ai-consumption') loadAdminConsumption();
 }
 
 // ── RAG PROVIDER ──────────────────────────────────────────────────────────

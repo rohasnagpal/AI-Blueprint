@@ -282,6 +282,38 @@ class LitigationPrepTest(unittest.TestCase):
         self.assertTrue(any(item["supported"] for item in verified))
         self.assertTrue(any(not item["supported"] for item in verified))
 
+    def test_chronology_builder_formats_table_like_dates_as_events(self) -> None:
+        source_bundle = [
+            {
+                "document_id": "doc-1",
+                "chunk_id": "chunk-1",
+                "filename": "fir-summary.txt",
+                "chunk_index": 0,
+                "content": (
+                    "Bharatiya Nyaya Sanhita, 2023) Document ID: AFS/FIR-SUM/0147-2025 "
+                    "Police Station Fictional MIDC Police Station, Pune City "
+                    "FIR No. / Year 0147 / 2025 Date & time of FIR 28 June 2025, 18:40 hrs "
+                    "Date / period of occurrence Between 01 January 2025 and 12 June 2025 "
+                    "Date information first received at P.S. 20 June 2025 "
+                    "(written complaint received; FIR registered after preliminary verification of records) "
+                    "Offences alleged (Sections) 316(5), 318(4), 336(3)."
+                ),
+                "page": 1,
+            }
+        ]
+        result = run_litigation_agent_tools(
+            requests=[{"tool": "chronology_builder"}],
+            source_bundle=source_bundle,
+            run_context={},
+            existing_outputs={},
+        )
+        events = result["tool_results"][0]["output"]
+        self.assertTrue(events)
+        first = events[0]["description"]
+        self.assertEqual(first, "Date & time of FIR 28 June 2025, 18:40 hrs")
+        self.assertLessEqual(len(first), 260)
+        self.assertNotIn("Sanhita, 2023", first)
+
     def test_qc_flags_trigger_revision_and_clean_outputs_are_not_rerun(self) -> None:
         source_bundle = [{"document_id": "doc-1", "chunk_id": "chunk-1", "filename": "a.txt", "chunk_index": 0, "content": "Claim filed on 12 Jan 2026.", "page": 1}]
         settings = {"chat_model": "mock-model"}

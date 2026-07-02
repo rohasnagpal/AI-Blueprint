@@ -120,16 +120,19 @@ async function loadArbitrationPrepHistory() {
     const data = await r.json();
     App.arbitrationPrep.history = data.items || [];
     card.style.display = App.arbitrationPrep.history.length ? 'block' : 'none';
-    list.innerHTML = App.arbitrationPrep.history.map(run => `<div class="council-row">
+    list.innerHTML = App.arbitrationPrep.history.map(run => {
+      const usageMeta = aiRunUsageSummary(run);
+      return `<div class="council-row">
       <div class="council-row-head">
         <div>
           <div class="council-card-title">${esc(run.title || 'Arbitration prep')}</div>
-          <div class="council-card-meta">${esc(run.completed_at ? new Date(run.completed_at).toLocaleString() : run.status || 'queued')}${run.forum_rules ? ' · ' + esc(run.forum_rules) : ''}</div>
+          <div class="council-card-meta">${esc(run.completed_at ? new Date(run.completed_at).toLocaleString() : run.status || 'queued')}${run.forum_rules ? ' · ' + esc(run.forum_rules) : ''}${usageMeta ? ' · ' + esc(usageMeta) : ''}</div>
         </div>
         <span class="council-status ${esc(run.status || 'pending')}">${esc(run.status || 'pending')}</span>
       </div>
       <div class="council-actions"><button class="btn-secondary" type="button" onclick="openArbitrationPrepRun('${esc(run.id)}')">Open</button></div>
-    </div>`).join('');
+    </div>`;
+    }).join('');
   } catch(e) {
     card.style.display = 'none';
   }
@@ -372,9 +375,11 @@ function renderArbitrationPrepResult() {
   if (!result || !grid || !preview || !side) return;
   grid.style.display = 'grid';
   const config = result.config || {};
-  if (meta) meta.textContent = `${config.party_role || 'neutral analysis'}${config.forum_rules ? ' · ' + config.forum_rules : ''}${config.seat ? ' · ' + config.seat : ''}`;
+  const usageMeta = aiRunUsageSummary(result);
+  if (meta) meta.textContent = [config.party_role || 'neutral analysis', config.forum_rules, config.seat, usageMeta].filter(Boolean).join(' · ');
   preview.innerHTML = sanitizeDraftHtml(arbitrationReportStyles() + arbitrationPrepReportHtml(result, false));
   side.innerHTML = `
+    ${aiRunUsageDetailsHtml(result)}
     <div class="translate-review-section"><strong>Warnings</strong>${renderTranslationList(result.warnings || [], 'Human legal review required.')}</div>
     <div class="translate-review-section"><strong>Agent Trace</strong>${renderTranslationList((result.agentic_review?.agent_trace || []).map(step => `${step.step_name || 'agent'}: ${step.status || 'unknown'}`), 'No agent trace returned.')}</div>
     <div class="translate-review-section"><strong>Sources</strong>${renderTranslationList((result.sources || []).map(arbitrationSourceLabel), 'No source documents returned.')}</div>

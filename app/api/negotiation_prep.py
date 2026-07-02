@@ -15,6 +15,7 @@ from app.core.deps import get_current_user, require_workspace_member
 from app.core.jobs import add_job_event, create_job, format_job, update_job_status
 from app.core.json_utils import json_loads
 from app.core.llm import configured_llm_provider, get_runtime_settings_with_secrets
+from app.core.llm_usage import collect_llm_usage, summarize_llm_usage
 from app.core.models import (
     NegotiationAgentStepOutput,
     NegotiationArgument,
@@ -186,8 +187,9 @@ def _negotiation_blueprint(db: Session, workspace_id: str, matter: Matter, user:
     return blueprint
 
 
-def _format_run_row(run: NegotiationPrepRun) -> dict[str, Any]:
+def _format_run_row(run: NegotiationPrepRun, metadata: dict[str, Any] | None = None) -> dict[str, Any]:
     config = json_loads(run.config_snapshot_json, {})
+    output_metadata = metadata or {}
     return {
         "id": run.id,
         "title": run.title,
@@ -202,10 +204,14 @@ def _format_run_row(run: NegotiationPrepRun) -> dict[str, Any]:
         "started_at": run.started_at.isoformat() if run.started_at else None,
         "completed_at": run.completed_at.isoformat() if run.completed_at else None,
         "error": run.error,
+        "provider": output_metadata.get("provider"),
+        "model": output_metadata.get("model"),
+        "usage": output_metadata.get("usage"),
     }
 
 
 def _format_output(run: NegotiationPrepRun, output: NegotiationPrepOutput) -> dict[str, Any]:
+    metadata = json_loads(output.metadata_json, {})
     return {
         "id": run.id,
         "title": run.title,
@@ -231,7 +237,10 @@ def _format_output(run: NegotiationPrepRun, output: NegotiationPrepOutput) -> di
         "warnings": json_loads(output.warnings_json, []),
         "agentic_review": json_loads(output.agentic_review_json, {}),
         "sources": json_loads(output.sources_json, []),
-        "metadata": json_loads(output.metadata_json, {}),
+        "metadata": metadata,
+        "provider": metadata.get("provider"),
+        "model": metadata.get("model"),
+        "usage": metadata.get("usage"),
         "created_at": run.created_at.isoformat(),
         "completed_at": run.completed_at.isoformat() if run.completed_at else None,
     }
@@ -292,7 +301,9 @@ def _execute_negotiation_prep(
         add_job_event(db, job=job, event_type="progress", message=message, metadata={"progress": job.progress, "run_id": run_id, "step": step})
         db.commit()
 
-    agentic = run_agentic_negotiation_prep(sources=sources, source_bundle=source_bundle, run_context=config, settings=settings, progress_callback=progress if job else None)
+    with collect_llm_usage() as usage_entries:
+        agentic = run_agentic_negotiation_prep(sources=sources, source_bundle=source_bundle, run_context=config, settings=settings, progress_callback=progress if job else None)
+    agentic["usage"] = summarize_llm_usage(usage_entries)
     provider = configured_llm_provider(settings)
     model = settings.get("chat_model") if provider else None
     if job:
@@ -357,7 +368,7 @@ def _persist_negotiation_state(db: Session, *, workspace_id: str, matter_id: str
             warnings_json=json.dumps(result.get("warnings", []), sort_keys=True),
             agentic_review_json=json.dumps(result.get("agentic_review", {}), sort_keys=True),
             sources_json=json.dumps(sources, sort_keys=True),
-            metadata_json=json.dumps({"provider": provider, "model": model}, sort_keys=True),
+            metadata_json=json.dumps({"provider": provider, "model": model, "usage": result.get("usage") or {}}, sort_keys=True),
         )
     )
     _persist_claims(db, workspace_id, matter_id, run_id, result.get("claims_and_defenses", []))
@@ -505,7 +516,13 @@ def _run_negotiation_prep_job(job_id: str, workspace_id: str, user_id: str, body
 async def list_runs(workspace_id: str, page: int = Query(default=1, ge=1), page_size: int = Query(default=25, ge=1, le=100), user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     require_workspace_member(workspace_id, user, db)
     rows = select(NegotiationPrepRun).where(NegotiationPrepRun.workspace_id == workspace_id).order_by(NegotiationPrepRun.created_at.desc())
-    return page_query_response(db, rows, _format_run_row, page=page, page_size=page_size, scalars=True)
+    payload = page_query_response(db, rows, None, page=page, page_size=page_size, scalars=True)
+    runs = payload["items"]
+    run_ids = [run.id for run in runs]
+    outputs = db.execute(select(NegotiationPrepOutput).where(NegotiationPrepOutput.run_id.in_(run_ids))).scalars().all() if run_ids else []
+    metadata_by_run = {output.run_id: json_loads(output.metadata_json, {}) for output in outputs}
+    payload["items"] = [_format_run_row(run, metadata_by_run.get(run.id, {})) for run in runs]
+    return payload
 
 
 @router.post("/runs")

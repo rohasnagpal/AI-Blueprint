@@ -1496,6 +1496,24 @@
     padding-left: 18px;
   }
 
+  #view-mediation-prep #mediation-prep-history-card > .council-list {
+    padding: 14px 18px 18px;
+  }
+
+  #view-mediation-prep .mediation-prep-history-row {
+    padding: 14px 16px;
+    gap: 12px;
+    box-shadow: none;
+  }
+
+  #view-mediation-prep .mediation-prep-history-row-head {
+    align-items: flex-start;
+  }
+
+  #view-mediation-prep .mediation-prep-history-actions {
+    align-items: center;
+  }
+
   @media (max-width: 760px) {
     #view-mediation-prep .mediation-help-grid {
       grid-template-columns: 1fr;
@@ -4135,6 +4153,83 @@
     align-items: start;
   }
 
+  .admin-consumption-summary {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    padding: 14px 18px 0;
+  }
+
+  .admin-consumption-summary > div {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    background: var(--surface-muted);
+    display: grid;
+    gap: 3px;
+  }
+
+  .admin-consumption-summary strong {
+    color: var(--text);
+    font-size: 15px;
+  }
+
+  .admin-consumption-summary span {
+    color: var(--text-muted);
+    font-size: 12px;
+  }
+
+  .admin-consumption-table-wrap {
+    overflow: auto;
+    padding: 14px 18px 18px;
+  }
+
+  .admin-consumption-table {
+    width: 100%;
+    min-width: 980px;
+    border-collapse: collapse;
+    font-size: 12.5px;
+  }
+
+  .admin-consumption-table th,
+  .admin-consumption-table td {
+    border-bottom: 1px solid var(--border);
+    padding: 9px 8px;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  .admin-consumption-table th {
+    color: var(--text-muted);
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+
+  .admin-consumption-table td {
+    color: var(--text);
+  }
+
+  .admin-consumption-table td strong,
+  .admin-consumption-table td small {
+    display: block;
+  }
+
+  .admin-consumption-table td small {
+    margin-top: 3px;
+    color: var(--text-muted);
+    max-width: 220px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .admin-consumption-empty {
+    color: var(--text-muted);
+    text-align: center;
+    padding: 18px;
+  }
+
   .activity-log-list {
     max-height: 620px;
     overflow: auto;
@@ -4400,6 +4495,7 @@
     .admin-user-fields { grid-template-columns: 1fr; }
     .activity-log-layout { grid-template-columns: 1fr; }
     .activity-log-detail { position: static; }
+    .admin-consumption-summary { grid-template-columns: 1fr 1fr; }
     .admin-user-summary,
     .admin-user-section-head,
     .admin-user-danger {

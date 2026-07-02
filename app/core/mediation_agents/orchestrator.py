@@ -122,15 +122,20 @@ def run_agentic_mediation_prep(
         elif action_type in {"run_agent", "verify_anchors"}:
             output_key = result.get("output_key") or step_name
             outputs[output_key] = result.get("output")
-            trace.append(_trace(step_name, "completed", None, provider or "internal", model if provider else "deterministic_fallback", elapsed_ms))
+            if result.get("fallback_used"):
+                trace.append(_trace(step_name, "fallback", result.get("fallback_error"), "internal", "deterministic_provider_fallback", elapsed_ms))
+            else:
+                trace.append(_trace(step_name, "completed", None, provider or "internal", model if provider else "deterministic_fallback", elapsed_ms))
         _update_run_state_after_action(run_state, action, result, None)
         flags = _interim_qc(run_state, action, result, source_bundle)
         if flags:
             interim_qc_flags.extend(flags)
             run_state["qc_flags"].extend(flags)
             run_state["human_review_gates"] = _human_review_gates(run_state, flags)
-        autonomous_steps.append(_action_record(step_number, action, "completed", {"duration_ms": elapsed_ms, "result_summary": _result_summary(result), "interim_qc_flags": flags}))
-        _emit_progress(progress_callback, step_number, f"Completed {step_name}", {"action": action, "duration_ms": elapsed_ms, "flags": len(flags)})
+        step_status = "fallback" if result.get("fallback_used") else "completed"
+        autonomous_steps.append(_action_record(step_number, action, step_status, {"duration_ms": elapsed_ms, "result_summary": _result_summary(result), "interim_qc_flags": flags, "fallback_error": result.get("fallback_error")}))
+        progress_message = f"Completed {step_name} with fallback" if result.get("fallback_used") else f"Completed {step_name}"
+        _emit_progress(progress_callback, step_number, progress_message, {"action": action, "duration_ms": elapsed_ms, "flags": len(flags), "fallback": bool(result.get("fallback_used"))})
 
     if not tool_results.get("tool_results"):
         started = time.perf_counter()
@@ -202,7 +207,7 @@ def run_agentic_mediation_prep(
                     draft[key] = value
             revisions_made = revision_data.get("revisions_made") if isinstance(revision_data.get("revisions_made"), dict) else revised
 
-    warnings = _warnings(run_context, qc)
+    warnings = _warnings(run_context, qc, trace)
     run_state["stop_reason"] = stop_reason or "final_qc_completed"
     run_state["final_outputs"] = {key: bool(draft.get(key)) for key in draft}
     human_review_gates = _human_review_gates(run_state, flagged_items)
@@ -376,7 +381,7 @@ def _execute_action(
         if error:
             fallback_data = fallback_agent_output(agent_id, tool_results, run_context)
             if fallback_data:
-                return {"step_name": agent_id, "output_key": agent_id, "output": fallback_data, "fallback_used": True}, None
+                return {"step_name": agent_id, "output_key": agent_id, "output": fallback_data, "fallback_used": True, "fallback_error": error}, None
             return {}, error
         return {"step_name": agent_id, "output_key": agent_id, "output": data}, None
     return {}, f"Unsupported action type: {action_type}"
@@ -474,7 +479,7 @@ def _run_agent(agent_id: str, role: str, contract: str, payload: dict[str, Any],
         f"{role} Use only supplied evidence. Do not provide legal advice or predict outcomes. "
         f"Clearly mark unsupported facts and assumptions. {contract} Return only valid JSON."
     )
-    user = json.dumps(_compact(payload), sort_keys=True)
+    user = json.dumps(_compact_agent_payload(payload), sort_keys=True)
     try:
         content = complete_with_configured_llm(settings, system, user, model=model, temperature=0.12, max_tokens=max_tokens)
     except Exception as exc:
@@ -582,7 +587,7 @@ def _deterministic_revisions(flagged_items: list[dict[str, Any]], draft: dict[st
     return {"revisions_made": {key: "Revised flagged output only." for key in revised}, "revised_outputs": revised}
 
 
-def _warnings(run_context: dict[str, Any], qc: dict[str, Any]) -> list[str]:
+def _warnings(run_context: dict[str, Any], qc: dict[str, Any], trace: list[dict[str, Any]] | None = None) -> list[str]:
     warnings = [
         "AI-assisted mediator preparation. This report does not decide the dispute and does not replace the mediator.",
         "This output is not legal advice, does not predict outcomes, and should remain a private preparation aid unless reviewed for sharing.",
@@ -592,6 +597,15 @@ def _warnings(run_context: dict[str, Any], qc: dict[str, Any]) -> list[str]:
     if not run_context.get("jurisdiction") and not run_context.get("venue"):
         warnings.append("Jurisdiction or venue is absent; procedural assumptions must be verified.")
     warnings.extend(str(item.get("summary") or item.get("issue") or item) for item in qc.get("privilege_flags", [])[:5])
+    provider_failures = [
+        item for item in (trace or [])
+        if item.get("status") in {"failed", "fallback"} and item.get("provider") not in {None, "internal"}
+    ]
+    fallback_steps = [item for item in (trace or []) if item.get("status") == "fallback"]
+    if provider_failures:
+        warnings.append(f"{len(provider_failures)} provider step(s) failed; affected sections may use deterministic fallback output.")
+    elif fallback_steps:
+        warnings.append(f"{len(fallback_steps)} section(s) used deterministic fallback output after a provider error.")
     return list(dict.fromkeys(warnings))
 
 
@@ -646,14 +660,74 @@ def _anchor_verification_flags(tool_results: dict[str, Any]) -> list[dict[str, A
     return flags
 
 
-def _compact(value: Any) -> Any:
+def _compact_agent_payload(payload: dict[str, Any]) -> dict[str, Any]:
+    return _compact(payload, max_list=12, max_string=1200)
+
+
+def _compact(value: Any, *, key: str = "", depth: int = 0, max_list: int = 50, max_string: int = 6500) -> Any:
+    if key in {"agent_outputs_so_far", "agent_outputs", "draft"} and isinstance(value, dict):
+        return {str(item_key): _memory_summary(item_value) for item_key, item_value in list(value.items())[:24]}
+    if key == "tool_results" and isinstance(value, dict):
+        tool_items = value.get("tool_results") if isinstance(value.get("tool_results"), list) else []
+        return {
+            "supported_tools": value.get("supported_tools", [])[:50] if isinstance(value.get("supported_tools"), list) else [],
+            "tool_results": [_tool_memory_summary(item) for item in tool_items[:12]],
+        }
     if isinstance(value, dict):
-        return {str(key): _compact(item) for key, item in value.items()}
+        return {str(item_key): _compact(item, key=str(item_key), depth=depth + 1, max_list=max_list, max_string=max_string) for item_key, item in value.items()}
     if isinstance(value, list):
-        return [_compact(item) for item in value[:50]]
+        limit = min(max_list, 8) if key in {"sources", "evidence_index"} else max_list
+        return [_compact(item, key=key, depth=depth + 1, max_list=max_list, max_string=max_string) for item in value[:limit]]
     if isinstance(value, str):
-        return value[:6500]
+        if key in {"content", "excerpt", "source_excerpt"}:
+            return value[: min(max_string, 1000)]
+        return value[:max_string]
     return value
+
+
+def _tool_memory_summary(item: Any) -> Any:
+    if not isinstance(item, dict):
+        return _memory_summary(item)
+    output = item.get("output")
+    sample = output[:3] if isinstance(output, list) else output
+    return {
+        "tool": item.get("tool"),
+        "status": item.get("status"),
+        "output_count": len(output) if isinstance(output, list) else None,
+        "sample": _memory_summary(sample),
+    }
+
+
+def _memory_summary(value: Any, *, key: str = "", depth: int = 0) -> Any:
+    if depth >= 4:
+        return _short_text(value)
+    if isinstance(value, dict):
+        summarized: dict[str, Any] = {}
+        for item_key, item in list(value.items())[:8]:
+            if item_key in {"content", "source_excerpt"}:
+                continue
+            if item_key in {"source", "anchor"} and isinstance(item, dict):
+                summarized[str(item_key)] = {
+                    "filename": item.get("filename"),
+                    "chunk": item.get("chunk") or item.get("chunk_index"),
+                    "document_id": item.get("document_id"),
+                }
+                continue
+            summarized[str(item_key)] = _memory_summary(item, key=str(item_key), depth=depth + 1)
+        return summarized
+    if isinstance(value, list):
+        return [_memory_summary(item, key=key, depth=depth + 1) for item in value[:3]]
+    if isinstance(value, str):
+        return value[:240]
+    return value
+
+
+def _short_text(value: Any) -> str:
+    if isinstance(value, str):
+        return value[:180]
+    if isinstance(value, (int, float, bool)) or value is None:
+        return str(value)
+    return json.dumps(value, sort_keys=True, default=str)[:180]
 
 
 def _extract_json_object(value: str | None) -> str | None:

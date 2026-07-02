@@ -14,6 +14,7 @@
     {slotId:'settings-tab-appearance-slot', viewId:'stab-appearance', url:'/views/settings/appearance.html'},
     {slotId:'settings-tab-users-slot', viewId:'stab-users', url:'/views/settings/users.html'},
     {slotId:'settings-tab-activity-slot', viewId:'stab-activity', url:'/views/settings/activity.html'},
+    {slotId:'settings-tab-ai-consumption-slot', viewId:'stab-ai-consumption', url:'/views/settings/ai-consumption.html'},
   ];
 
   async function loadFragment(fragment) {

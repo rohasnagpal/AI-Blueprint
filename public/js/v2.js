@@ -195,11 +195,13 @@ function updateAdminNav() {
   const mattersNav = document.getElementById('settings-nav-matters');
   const settingsNav = document.getElementById('settings-nav-users');
   const activityNav = document.getElementById('settings-nav-activity');
+  const consumptionNav = document.getElementById('settings-nav-ai-consumption');
   const mainNav = document.getElementById('nav-admin-users');
   if (workspaceNav) workspaceNav.style.display = workspaceShow;
   if (mattersNav) mattersNav.style.display = workspaceShow;
   if (settingsNav) settingsNav.style.display = show;
   if (activityNav) activityNav.style.display = show;
+  if (consumptionNav) consumptionNav.style.display = show;
   if (mainNav) mainNav.style.display = show;
 }
 

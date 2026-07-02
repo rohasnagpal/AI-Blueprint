@@ -1,4 +1,5 @@
 import database
+from app.core.llm_usage import record_llm_usage
 
 
 def _ollama_endpoint(settings: dict, path: str) -> str:
@@ -36,6 +37,7 @@ async def _complete_openrouter(key: str, system: str, user: str, model: str, tem
         },
     )
     response = await client.chat.completions.create(**_chat_completion_args(model or "openrouter/auto", system, user, temperature, max_tokens))
+    record_llm_usage(_response_usage("openrouter", model or "openrouter/auto", response))
     return response.choices[0].message.content or ""
 
 
@@ -195,6 +197,23 @@ def _chat_completion_args(model: str, system: str, user: str, temperature: float
     return args
 
 
+def _response_usage(provider: str, requested_model: str, response) -> dict:
+    usage = getattr(response, "usage", None)
+    if hasattr(usage, "model_dump"):
+        usage_payload = usage.model_dump()
+    elif isinstance(usage, dict):
+        usage_payload = usage
+    else:
+        usage_payload = {}
+    return {
+        "provider": provider,
+        "requested_model": requested_model,
+        "resolved_model": getattr(response, "model", None),
+        "generation_id": getattr(response, "id", None),
+        "usage": usage_payload,
+    }
+
+
 def _openai_assistants_model() -> str:
     model = database.get_setting("openai_assistants_model") or "gpt-4.1"
     if model.lower().startswith("gpt-5"):
@@ -283,6 +302,15 @@ async def _complete_anthropic(key: str, system: str, user: str, model: str, temp
         )
         response.raise_for_status()
         data = response.json()
+        record_llm_usage(
+            {
+                "provider": "anthropic",
+                "requested_model": model or "claude-3-5-sonnet-latest",
+                "resolved_model": data.get("model") or model or "claude-3-5-sonnet-latest",
+                "generation_id": data.get("id"),
+                "usage": data.get("usage") or {},
+            }
+        )
         return "".join(block.get("text", "") for block in data.get("content", []) if block.get("type") == "text")
 
 

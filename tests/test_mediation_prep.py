@@ -29,9 +29,10 @@ database.SECRET_KEY_FILE = str(APP_SECRET_PATH)
 from fastapi.testclient import TestClient
 
 from main import app
-from app.core.mediation_agents.orchestrator import run_agentic_mediation_prep
+from app.core.mediation_agents.orchestrator import _compact_agent_payload, run_agentic_mediation_prep
 from app.core.mediation_agents.tools import SUPPORTED_TOOLS, run_mediation_agent_tools
 from app.core.database import SessionLocal
+from app.core.llm_usage import summarize_llm_usage
 from app.core.models import (
     MediationAgentStepOutput,
     MediationChronologyEvent,
@@ -191,6 +192,21 @@ class MediationPrepTest(unittest.TestCase):
         self.assertIn("working_memory", body["agentic_review"])
         self.assertTrue(body["agentic_review"]["human_review_gates"])
         self.assertTrue(body["warnings"])
+        self.assertEqual(body["usage"]["calls"], 0)
+        self.assertEqual(body["usage"]["cost"], 0.0)
+
+        history = self.client.get(f"/api/v2/workspaces/{self.workspace_id}/mediation-prep/runs")
+        self.assertEqual(history.status_code, 200, history.text)
+        history_item = next(item for item in history.json()["items"] if item["id"] == queued["run_id"])
+        self.assertEqual(history_item["usage"]["calls"], 0)
+
+        consumption = self.client.get("/api/v2/admin/ai-consumption?workflow=mediation_prep&page_size=10")
+        self.assertEqual(consumption.status_code, 200, consumption.text)
+        consumption_body = consumption.json()
+        consumption_item = next(item for item in consumption_body["items"] if item["run_id"] == queued["run_id"])
+        self.assertEqual(consumption_item["workflow"], "mediation_prep")
+        self.assertEqual(consumption_item["total_tokens"], 0)
+        self.assertIn("known_cost", consumption_body["summary"])
 
         endpoints = ["claims", "issues", "chronology", "evidence", "witnesses", "depositions", "discovery", "motions", "procedural-tasks", "audit-package"]
         for endpoint in endpoints:
@@ -210,6 +226,19 @@ class MediationPrepTest(unittest.TestCase):
             self.assertGreaterEqual(db.query(MediationDiscoveryItem).filter(MediationDiscoveryItem.run_id == queued["run_id"]).count(), 1)
             self.assertGreaterEqual(db.query(MediationMotion).filter(MediationMotion.run_id == queued["run_id"]).count(), 1)
             self.assertGreaterEqual(db.query(MediationProceduralTask).filter(MediationProceduralTask.run_id == queued["run_id"]).count(), 1)
+
+        deleted = self.client.delete(f"/api/v2/workspaces/{self.workspace_id}/mediation-prep/runs/{queued['run_id']}")
+        self.assertEqual(deleted.status_code, 200, deleted.text)
+        self.assertEqual(deleted.json(), {"deleted": True, "id": queued["run_id"]})
+        missing = self.client.get(f"/api/v2/workspaces/{self.workspace_id}/mediation-prep/runs/{queued['run_id']}")
+        self.assertEqual(missing.status_code, 404, missing.text)
+        with SessionLocal() as db:
+            self.assertIsNone(db.get(MediationPrepRun, queued["run_id"]))
+            self.assertEqual(db.query(MediationPrepOutput).filter(MediationPrepOutput.run_id == queued["run_id"]).count(), 0)
+            self.assertEqual(db.query(MediationClaim).filter(MediationClaim.run_id == queued["run_id"]).count(), 0)
+            self.assertEqual(db.query(MediationIssue).filter(MediationIssue.run_id == queued["run_id"]).count(), 0)
+            self.assertEqual(db.query(MediationEvidenceItem).filter(MediationEvidenceItem.run_id == queued["run_id"]).count(), 0)
+            self.assertEqual(db.query(MediationAgentStepOutput).filter(MediationAgentStepOutput.run_id == queued["run_id"]).count(), 0)
 
     def test_validation_rejects_bad_sources_and_access(self) -> None:
         no_docs = self.client.post(f"/api/v2/workspaces/{self.workspace_id}/mediation-prep/runs", json={"matter_id": self.matter_id, "document_ids": []})
@@ -269,6 +298,101 @@ class MediationPrepTest(unittest.TestCase):
         verified = verifier["tool_results"][0]["output"]
         self.assertTrue(any(item["supported"] for item in verified))
         self.assertTrue(any(not item["supported"] for item in verified))
+
+    def test_usage_summary_aggregates_openrouter_costs(self) -> None:
+        summary = summarize_llm_usage(
+            [
+                {
+                    "provider": "openrouter",
+                    "requested_model": "openai/gpt-5.2",
+                    "resolved_model": "openai/gpt-5.2",
+                    "generation_id": "gen-1",
+                    "usage": {"prompt_tokens": 100, "completion_tokens": 25, "total_tokens": 125, "cost": 0.00014},
+                },
+                {
+                    "provider": "openrouter",
+                    "requested_model": "openai/gpt-5.2",
+                    "resolved_model": "openai/gpt-5.2",
+                    "generation_id": "gen-2",
+                    "usage": {"prompt_tokens": 50, "completion_tokens": 10, "total_tokens": 60, "cost": 0.00006},
+                },
+            ]
+        )
+        self.assertEqual(summary["providers"], ["openrouter"])
+        self.assertEqual(summary["models"], ["openai/gpt-5.2"])
+        self.assertEqual(summary["total_tokens"], 185)
+        self.assertEqual(summary["cost"], 0.0002)
+        self.assertTrue(summary["has_cost"])
+
+    def test_usage_summary_counts_anthropic_tokens_without_cost(self) -> None:
+        summary = summarize_llm_usage(
+            [
+                {
+                    "provider": "anthropic",
+                    "requested_model": "claude-sonnet-test",
+                    "resolved_model": "claude-sonnet-test",
+                    "generation_id": "msg-1",
+                    "usage": {"input_tokens": 120, "output_tokens": 35},
+                }
+            ]
+        )
+        self.assertEqual(summary["providers"], ["anthropic"])
+        self.assertEqual(summary["models"], ["claude-sonnet-test"])
+        self.assertEqual(summary["prompt_tokens"], 120)
+        self.assertEqual(summary["completion_tokens"], 35)
+        self.assertEqual(summary["total_tokens"], 155)
+        self.assertFalse(summary["has_cost"])
+
+    def test_agent_payload_compaction_limits_repeated_source_context(self) -> None:
+        large_excerpt = "A" * 7000
+        payload = {
+            "source_excerpt": large_excerpt,
+            "sources": [{"content": large_excerpt, "excerpt": large_excerpt, "filename": f"doc-{idx}.txt"} for idx in range(20)],
+            "run_state": {
+                "evidence_index": [{"content": large_excerpt, "excerpt": large_excerpt, "filename": f"evidence-{idx}.txt"} for idx in range(20)],
+                "agent_outputs": {f"agent_{idx}": {"items": [{"excerpt": large_excerpt} for _ in range(10)]} for idx in range(5)},
+            },
+            "tool_results": {
+                "supported_tools": ["targeted_document_retrieval"],
+                "tool_results": [{"tool": "targeted_document_retrieval", "output": [{"excerpt": large_excerpt} for _ in range(10)]} for _ in range(20)],
+            },
+            "agent_outputs_so_far": {f"agent_{idx}": {"items": [{"excerpt": large_excerpt} for _ in range(10)]} for idx in range(5)},
+        }
+        compacted = json.dumps(_compact_agent_payload(payload), sort_keys=True)
+        self.assertLess(len(compacted), 120000)
+        self.assertNotIn("A" * 3000, compacted)
+
+    def test_chronology_builder_formats_table_like_dates_as_events(self) -> None:
+        source_bundle = [
+            {
+                "document_id": "doc-1",
+                "chunk_id": "chunk-1",
+                "filename": "fir-summary.txt",
+                "chunk_index": 0,
+                "content": (
+                    "Bharatiya Nyaya Sanhita, 2023) Document ID: AFS/FIR-SUM/0147-2025 "
+                    "Police Station Fictional MIDC Police Station, Pune City "
+                    "FIR No. / Year 0147 / 2025 Date & time of FIR 28 June 2025, 18:40 hrs "
+                    "Date / period of occurrence Between 01 January 2025 and 12 June 2025 "
+                    "Date information first received at P.S. 20 June 2025 "
+                    "(written complaint received; FIR registered after preliminary verification of records) "
+                    "Offences alleged (Sections) 316(5), 318(4), 336(3)."
+                ),
+                "page": 1,
+            }
+        ]
+        result = run_mediation_agent_tools(
+            requests=[{"tool": "chronology_builder"}],
+            source_bundle=source_bundle,
+            run_context={},
+            existing_outputs={},
+        )
+        events = result["tool_results"][0]["output"]
+        self.assertTrue(events)
+        first = events[0]["description"]
+        self.assertEqual(first, "Date & time of FIR 28 June 2025, 18:40 hrs")
+        self.assertLessEqual(len(first), 260)
+        self.assertNotIn("Sanhita, 2023", first)
 
     def test_qc_flags_trigger_revision_and_clean_outputs_are_not_rerun(self) -> None:
         source_bundle = [{"document_id": "doc-1", "chunk_id": "chunk-1", "filename": "a.txt", "chunk_index": 0, "content": "Claim filed on 12 Jan 2026.", "page": 1}]

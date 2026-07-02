@@ -99,11 +99,13 @@ async function loadStandaloneContractReviewHistory() {
     const data = await r.json();
     App.contractReview.history = data.items || [];
     card.style.display = App.contractReview.history.length ? 'block' : 'none';
-    list.innerHTML = App.contractReview.history.map(run => `<div class="council-row contract-review-history-row">
+    list.innerHTML = App.contractReview.history.map(run => {
+      const usageMeta = aiRunUsageSummary(run);
+      return `<div class="council-row contract-review-history-row">
       <div class="contract-review-history-main">
         <div class="contract-review-history-copy">
           <div class="council-card-title">${esc(run.title || 'Contract review')}</div>
-          <div class="council-card-meta">${esc(run.completed_at ? new Date(run.completed_at).toLocaleString() : run.status || 'queued')}${run.review_depth ? ' · ' + esc(run.review_depth) : ''}</div>
+          <div class="council-card-meta">${esc(run.completed_at ? new Date(run.completed_at).toLocaleString() : run.status || 'queued')}${run.review_depth ? ' · ' + esc(run.review_depth) : ''}${usageMeta ? ' · ' + esc(usageMeta) : ''}</div>
         </div>
         <span class="council-status ${esc(run.status || 'pending')}">${esc(run.status || 'pending')}</span>
       </div>
@@ -111,7 +113,8 @@ async function loadStandaloneContractReviewHistory() {
         <button class="btn-secondary" type="button" onclick="openStandaloneContractReviewRun('${esc(run.id)}')">Open</button>
         <button class="danger-btn" type="button" onclick="deleteStandaloneContractReviewRun('${esc(run.id)}')">Delete</button>
       </div>
-    </div>`).join('');
+    </div>`;
+    }).join('');
   } catch(e) {
     card.style.display = 'none';
   }
@@ -723,7 +726,8 @@ function renderStandaloneContractReviewResult() {
   if (!result || !grid || !preview || !side) return;
   grid.style.display = 'grid';
   const agentLabel = result.agentic_review?.enabled ? 'agentic review' : 'deterministic fallback';
-  if (meta) meta.textContent = `${result.review_depth || 'standard'}${result.playbook?.name ? ' · ' + result.playbook.name : ''}${result.provider ? ' · ' + result.provider : ' · fallback'} · ${agentLabel}`;
+  const usageMeta = aiRunUsageSummary(result);
+  if (meta) meta.textContent = [result.review_depth || 'standard', result.playbook?.name, result.provider || 'fallback', agentLabel, usageMeta].filter(Boolean).join(' · ');
   const riskRows = (result.risk_matrix || []).map(r => `<tr><td>${esc(contractReviewDisplayValue(r.issue || r.clause_type || 'Issue'))}</td><td>${esc(contractReviewDisplayValue(r.severity || r.risk_level || 'n/a'))}</td><td>${esc(contractReviewIssueFinding(r))}</td></tr>`).join('');
   const {confirmed, needsReview} = splitContractReviewExtraction(result.extraction || {});
   const confirmedRows = confirmed.map(row => `<tr><td>${esc(row.key)}</td><td>${esc(row.value)}</td></tr>`).join('');
@@ -748,6 +752,7 @@ function renderStandaloneContractReviewResult() {
     </article>
   `);
   side.innerHTML = `
+    ${aiRunUsageDetailsHtml(result)}
     <div class="translate-review-section"><strong>Warnings</strong>${renderTranslationList(result.review_warnings || [], 'Human legal review required.')}</div>
     <div class="translate-review-section"><strong>Agentic Loop</strong>${renderTranslationList(loopItems, 'No loop metadata returned.')}</div>
     <div class="translate-review-section"><strong>Review Quality</strong>${renderTranslationList(qualityItems, 'No review quality notes returned.')}</div>

@@ -1,4 +1,8 @@
 // ── ADMIN ACTIVITY ────────────────────────────────────────────────────────
+function ensureAdminConsumptionState() {
+  if (!App.adminConsumption) App.adminConsumption = {items: [], total: 0, page: 1, pageSize: 50, summary: null, active: false};
+}
+
 async function ensureAdminActivityOptions() {
   if (!App.v2.user?.is_system_admin) return false;
   if (!App.adminUsers.length || !App.adminWorkspaces.length) {
@@ -18,12 +22,28 @@ async function ensureAdminActivityOptions() {
     } catch(e) {}
   }
   renderAdminActivityOptions();
+  renderAdminConsumptionOptions();
   return true;
 }
 
 function renderAdminActivityOptions() {
   const userSelect = document.getElementById('admin-activity-user');
   const workspaceSelect = document.getElementById('admin-activity-workspace');
+  if (userSelect) {
+    const current = userSelect.value;
+    userSelect.innerHTML = '<option value="">All users</option>' + App.adminUsers.map(user => `<option value="${esc(user.id)}">${esc(user.display_name || user.username || user.email || user.id)}</option>`).join('');
+    userSelect.value = current;
+  }
+  if (workspaceSelect) {
+    const current = workspaceSelect.value;
+    workspaceSelect.innerHTML = '<option value="">All workspaces</option>' + App.adminWorkspaces.map(workspace => `<option value="${esc(workspace.id)}">${esc(workspace.name)}</option>`).join('');
+    workspaceSelect.value = current;
+  }
+}
+
+function renderAdminConsumptionOptions() {
+  const userSelect = document.getElementById('admin-consumption-user');
+  const workspaceSelect = document.getElementById('admin-consumption-workspace');
   if (userSelect) {
     const current = userSelect.value;
     userSelect.innerHTML = '<option value="">All users</option>' + App.adminUsers.map(user => `<option value="${esc(user.id)}">${esc(user.display_name || user.username || user.email || user.id)}</option>`).join('');
@@ -47,6 +67,26 @@ function adminActivityParams(page = App.adminActivity.page || 1) {
     ['workspace_id', 'admin-activity-workspace'],
     ['date_from', 'admin-activity-from'],
     ['date_to', 'admin-activity-to'],
+  ];
+  fields.forEach(([key, id]) => {
+    const value = document.getElementById(id)?.value;
+    if (value) params.set(key, value);
+  });
+  return params;
+}
+
+function adminConsumptionParams(page = App.adminConsumption?.page || 1) {
+  ensureAdminConsumptionState();
+  const params = new URLSearchParams();
+  params.set('page', String(page));
+  params.set('page_size', String(App.adminConsumption.pageSize || 50));
+  const fields = [
+    ['search', 'admin-consumption-search'],
+    ['workflow', 'admin-consumption-workflow'],
+    ['user_id', 'admin-consumption-user'],
+    ['workspace_id', 'admin-consumption-workspace'],
+    ['date_from', 'admin-consumption-from'],
+    ['date_to', 'admin-consumption-to'],
   ];
   fields.forEach(([key, id]) => {
     const value = document.getElementById(id)?.value;
@@ -89,6 +129,26 @@ async function loadAdminActivity(page = App.adminActivity.page || 1) {
   }
 }
 
+async function loadAdminConsumption(page = App.adminConsumption?.page || 1) {
+  ensureAdminConsumptionState();
+  if (!(await ensureAdminActivityOptions())) return false;
+  try {
+    const r = await fetch(`/api/v2/admin/ai-consumption?${adminConsumptionParams(page).toString()}`);
+    if (!r.ok) throw new Error(await apiError(r));
+    const data = await r.json();
+    App.adminConsumption.items = data.items || [];
+    App.adminConsumption.total = data.total || 0;
+    App.adminConsumption.page = data.page || page;
+    App.adminConsumption.pageSize = data.page_size || 50;
+    App.adminConsumption.summary = data.summary || null;
+    renderAdminConsumption();
+    return true;
+  } catch(e) {
+    showToast('Failed to load AI consumption: ' + e.message, 'error');
+    return false;
+  }
+}
+
 function renderAdminActivity() {
   const list = document.getElementById('admin-activity-list');
   const count = document.getElementById('admin-activity-count');
@@ -119,6 +179,72 @@ function renderAdminActivity() {
     </button>`;
   }).join('');
   renderAdminActivityDetail();
+}
+
+function renderAdminConsumption() {
+  ensureAdminConsumptionState();
+  const tbody = document.getElementById('admin-consumption-list');
+  const count = document.getElementById('admin-consumption-count');
+  const summary = document.getElementById('admin-consumption-summary');
+  if (count) {
+    const start = App.adminConsumption.total ? ((App.adminConsumption.page - 1) * App.adminConsumption.pageSize) + 1 : 0;
+    const end = Math.min(App.adminConsumption.total, App.adminConsumption.page * App.adminConsumption.pageSize);
+    count.textContent = `${start}-${end} of ${App.adminConsumption.total} runs`;
+  }
+  if (summary) {
+    const data = App.adminConsumption.summary || {};
+    summary.innerHTML = `
+      <div><strong>${esc(formatAdminConsumptionCost(data.known_cost || 0))}</strong><span>known cost</span></div>
+      <div><strong>${esc(Number(data.total_tokens || 0).toLocaleString())}</strong><span>tokens tracked</span></div>
+      <div><strong>${esc(Number(data.exact_cost_rows || 0).toLocaleString())}</strong><span>exact-cost rows</span></div>
+      <div><strong>${esc(Number(data.estimated_or_untracked_rows || 0).toLocaleString())}</strong><span>estimated/untracked rows</span></div>
+    `;
+  }
+  if (!tbody) return;
+  if (!App.adminConsumption.items.length) {
+    tbody.innerHTML = '<tr><td colspan="8" class="admin-consumption-empty">No AI consumption matches these filters.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = App.adminConsumption.items.map(item => {
+    const user = item.user?.display_name || item.user?.email || 'Unknown user';
+    const workspace = item.workspace?.name || 'No workspace';
+    const model = [providerLabel(item.provider || ''), item.model || 'Unknown model'].filter(Boolean).join(' ');
+    return `<tr>
+      <td><strong>${esc(workflowLabel(item.workflow))}</strong><small>${esc(item.title || item.run_id)}</small></td>
+      <td>${esc(workspace)}</td>
+      <td>${esc(user)}</td>
+      <td>${esc(model)}</td>
+      <td>${esc(Number(item.total_tokens || 0).toLocaleString())}</td>
+      <td>${esc(item.cost === null || item.cost === undefined ? '-' : formatAdminConsumptionCost(item.cost))}</td>
+      <td><span class="council-status">${esc(consumptionSourceLabel(item.usage_source))}</span></td>
+      <td>${esc(formatActivityDate(item.created_at))}</td>
+    </tr>`;
+  }).join('');
+}
+
+function workflowLabel(value) {
+  const labels = {
+    mediation_prep: 'Mediation Prep',
+    arbitration_prep: 'Arbitration Prep',
+    litigation_prep: 'Litigation Prep',
+    negotiation_prep: 'Negotiation Prep',
+    contract_review: 'Contract Review',
+    draft: 'Draft',
+    translation: 'Translation'
+  };
+  return labels[value] || value || 'Run';
+}
+
+function consumptionSourceLabel(value) {
+  const labels = {provider: 'Exact', estimated_tokens: 'Estimated', untracked: 'Untracked'};
+  return labels[value] || value || 'Unknown';
+}
+
+function formatAdminConsumptionCost(cost) {
+  const value = Number(cost);
+  if (!Number.isFinite(value)) return '-';
+  if (value > 0 && value < 0.01) return `$${value.toFixed(4)}`;
+  return `$${value.toFixed(2)}`;
 }
 
 function selectAdminActivity(id) {
@@ -162,6 +288,13 @@ function pageAdminActivity(delta) {
   if (next !== App.adminActivity.page) loadAdminActivity(next);
 }
 
+function pageAdminConsumption(delta) {
+  ensureAdminConsumptionState();
+  const maxPage = Math.max(1, Math.ceil((App.adminConsumption.total || 0) / (App.adminConsumption.pageSize || 50)));
+  const next = Math.min(maxPage, Math.max(1, (App.adminConsumption.page || 1) + delta));
+  if (next !== App.adminConsumption.page) loadAdminConsumption(next);
+}
+
 function resetAdminActivityFilters() {
   ['admin-activity-search','admin-activity-category','admin-activity-user','admin-activity-workspace','admin-activity-from','admin-activity-to'].forEach(id => {
     const el = document.getElementById(id);
@@ -171,8 +304,20 @@ function resetAdminActivityFilters() {
   loadAdminActivity(1);
 }
 
+function resetAdminConsumptionFilters() {
+  ['admin-consumption-search','admin-consumption-workflow','admin-consumption-user','admin-consumption-workspace','admin-consumption-from','admin-consumption-to'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  loadAdminConsumption(1);
+}
+
 function handleAdminActivitySearchKey(event) {
   if (event.key === 'Enter') loadAdminActivity(1);
+}
+
+function handleAdminConsumptionSearchKey(event) {
+  if (event.key === 'Enter') loadAdminConsumption(1);
 }
 
 async function exportAdminActivity() {

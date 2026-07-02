@@ -135,10 +135,12 @@ function renderDraftResult() {
   grid.style.display = 'grid';
   preview.innerHTML = sanitizeDraftHtml(result.draft_html || `<p>${esc(result.draft_text || '')}</p>`);
   const agentic = result.agentic_review || result.config?.agentic_review || result.config?.drafting_trace?.agentic_review || result.drafting_trace?.agentic_review || {};
-  if (meta) meta.textContent = `${result.document_type || 'draft'}${result.jurisdiction ? ' · ' + result.jurisdiction : ''}${agentic.enabled ? ' · agentic draft' : ''}${result.persisted ? ' · saved to workspace' : ' · local result'}`;
+  const usageMeta = aiRunUsageSummary(result);
+  if (meta) meta.textContent = [result.document_type || 'draft', result.jurisdiction, agentic.enabled ? 'agentic draft' : '', result.persisted ? 'saved to workspace' : 'local result', usageMeta].filter(Boolean).join(' · ');
   const qualityGates = agentic.quality_control?.gates || [];
   const agentTrace = agentic.agent_trace || [];
   review.innerHTML = `
+    ${aiRunUsageDetailsHtml(result)}
     <div class="translate-review-section"><strong>Warnings</strong>${renderTranslationList(result.review_warnings || [], 'No warnings returned.')}</div>
     <div class="translate-review-section"><strong>Missing information</strong>${renderTranslationList(result.missing_information || [], 'No missing information returned.')}</div>
     <div class="translate-review-section"><strong>Assumptions</strong>${renderTranslationList(result.assumptions || [], 'No assumptions returned.')}</div>
@@ -190,6 +192,7 @@ function renderDraftHistory() {
     const date = item.completed_at || item.created_at;
     const tokens = item.config?.drafting_trace?.token_usage || item.config?.token_usage || {};
     const tokenText = tokens.total_tokens ? ` · ~${tokens.total_tokens} tokens` : '';
+    const usageText = aiRunUsageSummary(item);
     const agentText = item.agentic_review?.enabled || item.config?.agentic_review?.enabled ? ' · agentic' : '';
     const meta = [
       item.document_type || 'Draft',
@@ -199,7 +202,7 @@ function renderDraftHistory() {
     return `<div class="draft-history-row">
       <div>
         <div class="draft-history-title">${esc(title)}</div>
-        <div class="draft-history-meta-line">${esc(meta)}${esc(agentText)}${esc(tokenText)}</div>
+        <div class="draft-history-meta-line">${esc(meta)}${esc(agentText)}${esc(usageText ? ' · ' + usageText : tokenText)}</div>
       </div>
       <div class="draft-history-actions">
         <button class="btn-secondary" type="button" onclick="openDraftHistoryItem('${esc(item.id)}')">Open</button>

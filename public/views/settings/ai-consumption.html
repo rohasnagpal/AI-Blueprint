@@ -1,0 +1,92 @@
+<div class="settings-section" id="stab-ai-consumption">
+  <div class="settings-section-title">AI Consumption</div>
+  <div class="settings-section-desc">AI model usage across workflows. Costs are exact only when a provider returns cost data.</div>
+
+  <div class="settings-card">
+    <div class="settings-card-header">
+      <div>
+        <div class="settings-card-title">Filters</div>
+        <div class="settings-card-subtitle">Use filters to inspect spend by workflow, user, workspace, or model.</div>
+      </div>
+      <div class="council-actions">
+        <button class="btn-secondary" type="button" onclick="loadAdminConsumption()">Refresh</button>
+      </div>
+    </div>
+    <div class="council-form">
+      <div class="council-form-row">
+        <div class="council-field">
+          <label for="admin-consumption-search">Search</label>
+          <input class="council-input" id="admin-consumption-search" placeholder="Workflow, model, user, workspace" onkeydown="handleAdminConsumptionSearchKey(event)"/>
+        </div>
+        <div class="council-field">
+          <label for="admin-consumption-workflow">Workflow</label>
+          <select class="council-select" id="admin-consumption-workflow">
+            <option value="">All workflows</option>
+            <option value="mediation_prep">Mediation Prep</option>
+            <option value="arbitration_prep">Arbitration Prep</option>
+            <option value="litigation_prep">Litigation Prep</option>
+            <option value="negotiation_prep">Negotiation Prep</option>
+            <option value="contract_review">Contract Review</option>
+            <option value="draft">Draft</option>
+            <option value="translation">Translation</option>
+          </select>
+        </div>
+      </div>
+      <div class="council-form-row">
+        <div class="council-field">
+          <label for="admin-consumption-user">User</label>
+          <select class="council-select" id="admin-consumption-user"></select>
+        </div>
+        <div class="council-field">
+          <label for="admin-consumption-workspace">Workspace</label>
+          <select class="council-select" id="admin-consumption-workspace"></select>
+        </div>
+      </div>
+      <div class="council-form-row">
+        <div class="council-field">
+          <label for="admin-consumption-from">From</label>
+          <input class="council-input" id="admin-consumption-from" type="datetime-local"/>
+        </div>
+        <div class="council-field">
+          <label for="admin-consumption-to">To</label>
+          <input class="council-input" id="admin-consumption-to" type="datetime-local"/>
+        </div>
+      </div>
+      <div class="council-actions">
+        <button class="btn-secondary" type="button" onclick="resetAdminConsumptionFilters()">Clear</button>
+        <button class="btn-primary" type="button" onclick="loadAdminConsumption(1)">Apply Filters</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="settings-card">
+    <div class="settings-card-header">
+      <div>
+        <div class="settings-card-title">AI Consumption</div>
+        <div class="settings-card-subtitle" id="admin-consumption-count">No consumption loaded.</div>
+      </div>
+      <div class="council-actions">
+        <button class="btn-secondary" type="button" onclick="pageAdminConsumption(-1)">Previous</button>
+        <button class="btn-secondary" type="button" onclick="pageAdminConsumption(1)">Next</button>
+      </div>
+    </div>
+    <div class="admin-consumption-summary" id="admin-consumption-summary"></div>
+    <div class="admin-consumption-table-wrap">
+      <table class="admin-consumption-table">
+        <thead>
+          <tr>
+            <th>Run</th>
+            <th>Workspace</th>
+            <th>User</th>
+            <th>Model</th>
+            <th>Tokens</th>
+            <th>Cost</th>
+            <th>Source</th>
+            <th>Time</th>
+          </tr>
+        </thead>
+        <tbody id="admin-consumption-list"></tbody>
+      </table>
+    </div>
+  </div>
+</div>

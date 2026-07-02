@@ -130,11 +130,13 @@ async function loadCrossExamPrepHistory() {
     const data = await r.json();
     App.crossExamPrep.history = (data.items || []).slice(0, 8);
     card.style.display = App.crossExamPrep.history.length ? 'block' : 'none';
-    list.innerHTML = App.crossExamPrep.history.map(run => `<div class="council-row cross-exam-history-row">
+    list.innerHTML = App.crossExamPrep.history.map(run => {
+      const usageMeta = aiRunUsageSummary(run);
+      return `<div class="council-row cross-exam-history-row">
       <div class="council-row-head cross-exam-history-row-head">
         <div>
           <div class="council-card-title">${esc(run.title || 'Cross-examination prep')}</div>
-          <div class="council-card-meta">${esc(run.completed_at ? new Date(run.completed_at).toLocaleString() : run.status || 'queued')}</div>
+          <div class="council-card-meta">${esc(run.completed_at ? new Date(run.completed_at).toLocaleString() : run.status || 'queued')}${usageMeta ? ' · ' + esc(usageMeta) : ''}</div>
         </div>
         <span class="council-status ${esc(run.status || 'pending')}">${esc(run.status || 'pending')}</span>
       </div>
@@ -142,7 +144,8 @@ async function loadCrossExamPrepHistory() {
         <button class="btn-secondary" type="button" onclick="openCrossExamPrepRun('${esc(run.id)}')">Open</button>
         <button class="btn-secondary danger" type="button" onclick="deleteCrossExamPrepRun('${esc(run.id)}', '${esc(run.title || 'Cross-examination prep')}')">Delete</button>
       </div>
-    </div>`).join('');
+    </div>`;
+    }).join('');
   } catch(e) {
     card.style.display = 'none';
   }
@@ -560,7 +563,8 @@ function renderCrossExamPrepResult() {
   if (!result || !grid || !preview || !side) return;
   grid.style.display = 'grid';
   const config = result.config || {};
-  if (meta) meta.textContent = `${result.title || 'Cross-examination prep'}${config.litigation_focus ? ' · ' + config.litigation_focus : ''}`;
+  const usageMeta = aiRunUsageSummary(result);
+  if (meta) meta.textContent = [result.title || 'Cross-examination prep', config.litigation_focus, usageMeta].filter(Boolean).join(' · ');
   const plan = crossExamPlan(result);
   if (isLegacyCrossExamResult(result)) {
     const html = `
@@ -573,6 +577,7 @@ function renderCrossExamPrepResult() {
     `;
     preview.innerHTML = typeof sanitizeDraftHtml === 'function' ? sanitizeDraftHtml(html) : html;
     side.innerHTML = `
+      ${aiRunUsageDetailsHtml(result)}
       <div class="translate-review-section"><strong>What happened</strong><p>The result has no dedicated cross-exam plan payload.</p></div>
       <div class="translate-review-section"><strong>Agent Trace</strong>${renderTranslationList((result.agentic_review?.agent_trace || []).map(step => `${step.step_name || 'agent'}: ${step.status || 'unknown'}`), 'No agent trace returned.')}</div>
     `;
@@ -582,6 +587,7 @@ function renderCrossExamPrepResult() {
     const html = crossExamPrepReportHtml(result, false);
     preview.innerHTML = typeof sanitizeDraftHtml === 'function' ? sanitizeDraftHtml(html) : html;
     side.innerHTML = `
+      ${aiRunUsageDetailsHtml(result)}
       <div class="translate-review-section"><strong>Warnings</strong>${renderTranslationList(result.warnings || [], 'Human legal review required.')}</div>
       <div class="translate-review-section"><strong>Agent Trace</strong>${renderTranslationList((result.agentic_review?.agent_trace || []).map(step => `${step.step_name || 'agent'}: ${step.status || 'unknown'}`), 'No agent trace returned.')}</div>
       <div class="translate-review-section"><strong>Key Sources</strong>${renderTranslationList(crossExamKeySources(result, plan), 'No key source documents returned.')}<p>${esc((result.sources || []).length)} indexed chunks were available for audit.</p></div>
@@ -607,6 +613,7 @@ function renderCrossExamPrepResult() {
   `;
   preview.innerHTML = typeof sanitizeDraftHtml === 'function' ? sanitizeDraftHtml(html) : html;
   side.innerHTML = `
+    ${aiRunUsageDetailsHtml(result)}
     <div class="translate-review-section"><strong>Warnings</strong>${renderTranslationList(result.warnings || [], 'Human legal review required.')}</div>
     <div class="translate-review-section"><strong>Agent Trace</strong>${renderTranslationList((result.agentic_review?.agent_trace || []).map(step => `${step.step_name || 'agent'}: ${step.status || 'unknown'}`), 'No agent trace returned.')}</div>
     <div class="translate-review-section"><strong>Sources</strong>${renderTranslationList((result.sources || []).map(crossExamSourceLabel), 'No source documents returned.')}</div>

@@ -139,12 +139,14 @@ function renderTranslationResult() {
   if (!result || !grid || !preview || !review) return;
   grid.style.display = 'grid';
   preview.innerHTML = sanitizeTranslationHtml(result.translated_html || `<p>${esc(result.translated_text || '')}</p>`);
-  if (meta) meta.textContent = `${result.mode || 'translation'} to ${result.target_language || ''}${result.persisted ? ' · saved to workspace' : ' · local result'}`;
+  const usageMeta = aiRunUsageSummary(result);
+  if (meta) meta.textContent = [result.mode || 'translation', result.target_language ? `to ${result.target_language}` : '', result.persisted ? 'saved to workspace' : 'local result', usageMeta].filter(Boolean).join(' · ');
   const warnings = result.warnings || [];
   const notes = result.translator_notes || [];
   const preserved = result.preserved_terms || [];
   const quality = result.quality_check || {};
   review.innerHTML = `
+    ${aiRunUsageDetailsHtml(result)}
     <div class="translate-review-section"><strong>Warnings</strong>${renderTranslationList(warnings, 'No warnings returned.')}</div>
     <div class="translate-review-section"><strong>Translator notes</strong>${renderTranslationList(notes, 'No notes returned.')}</div>
     <div class="translate-review-section"><strong>Preserved terms</strong>${renderTranslationList(preserved, 'No preserved terms returned.')}</div>

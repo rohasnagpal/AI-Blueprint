@@ -122,11 +122,13 @@ async function loadLitigationPrepHistory() {
     const data = await r.json();
     App.litigationPrep.history = data.items || [];
     card.style.display = App.litigationPrep.history.length ? 'block' : 'none';
-    list.innerHTML = App.litigationPrep.history.map(run => `<div class="council-row litigation-prep-history-row">
+    list.innerHTML = App.litigationPrep.history.map(run => {
+      const usageMeta = aiRunUsageSummary(run);
+      return `<div class="council-row litigation-prep-history-row">
       <div class="council-row-head litigation-prep-history-row-head">
         <div>
           <div class="council-card-title">${esc(run.title || 'Litigation prep')}</div>
-          <div class="council-card-meta">${esc(run.completed_at ? new Date(run.completed_at).toLocaleString() : run.status || 'queued')}${run.court ? ' · ' + esc(run.court) : ''}</div>
+          <div class="council-card-meta">${esc(run.completed_at ? new Date(run.completed_at).toLocaleString() : run.status || 'queued')}${run.court ? ' · ' + esc(run.court) : ''}${usageMeta ? ' · ' + esc(usageMeta) : ''}</div>
         </div>
         <span class="council-status ${esc(run.status || 'pending')}">${esc(run.status || 'pending')}</span>
       </div>
@@ -134,7 +136,8 @@ async function loadLitigationPrepHistory() {
         <button class="btn-secondary" type="button" onclick="openLitigationPrepRun('${esc(run.id)}')">Open</button>
         <button class="btn-secondary danger" type="button" onclick="deleteLitigationPrepRun('${esc(run.id)}')">Delete</button>
       </div>
-    </div>`).join('');
+    </div>`;
+    }).join('');
   } catch(e) {
     card.style.display = 'none';
   }
@@ -311,6 +314,17 @@ function litigationReportRows(value) {
   return `<table><tbody>${Object.entries(value).map(([key, item]) => `<tr><th>${esc(key.replace(/_/g, ' '))}</th><td>${esc(litigationDisplayValue(item))}</td></tr>`).join('')}</tbody></table>`;
 }
 
+function litigationChronologyItem(item) {
+  const date = litigationDisplayValue(item.date || item.event_date || 'Date not found');
+  const description = litigationDisplayValue(item.description || item.summary || item.event || 'No event description returned.');
+  const source = item.source || item.anchor || item.citation;
+  return `<div class="item chronology-item">
+    <div class="chronology-date">${esc(date)}</div>
+    <div class="chronology-description">${esc(description)}</div>
+    ${source ? `<div class="chronology-source">Source: ${esc(litigationSourceLabel(source))}</div>` : ''}
+  </div>`;
+}
+
 function litigationReportList(items, renderer, emptyText = 'No supported items returned.') {
   return items && items.length ? items.map(renderer).join('') : `<p class="muted">${esc(emptyText)}</p>`;
 }
@@ -334,6 +348,10 @@ function litigationReportStyles() {
     .toc { columns: 2; padding-left: 20px; }
     .item { break-inside: avoid; border: 1px solid #e0e4e7; padding: 10px 12px; margin: 8px 0; border-radius: 6px; }
     .item strong { display: block; margin-bottom: 4px; }
+    .chronology-item { display: grid; grid-template-columns: minmax(120px, 180px) minmax(0, 1fr); gap: 4px 14px; }
+    .chronology-date { font-weight: 700; }
+    .chronology-description { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .chronology-source { grid-column: 2; color: #687076; font-size: 11.5px; }
     .muted { color: #687076; }
     table { width: 100%; border-collapse: collapse; margin: 8px 0 12px; }
     th, td { text-align: left; vertical-align: top; border: 1px solid #dfe4e7; padding: 7px 8px; }
@@ -346,6 +364,12 @@ function litigationReportStyles() {
       .page-break { break-before: page; }
       h2, .item, tr { break-inside: avoid; }
       a { color: inherit; text-decoration: none; }
+    }
+    @media (max-width: 640px) {
+      .litigation-report { padding: 32px 22px; }
+      .toc { columns: 1; }
+      .chronology-item { grid-template-columns: 1fr; }
+      .chronology-source { grid-column: 1; }
     }
   </style>`;
 }
@@ -375,7 +399,7 @@ function litigationPrepReportHtml(result = App.litigationPrep.result, standalone
       ${litigationReportSection('Case Snapshot', `<p>${esc(litigationDisplayValue(result.client_or_team_summary))}</p>${litigationReportRows(result.case_snapshot || {})}`)}
       ${litigationReportSection('Claims and Defenses', litigationReportList(result.claims_and_defenses || [], item => `<div class="item"><strong>${esc(litigationDisplayValue(item.title || item.claim_type || 'Claim or defense'))}</strong>${litigationReportRows({elements: item.elements, defenses: item.defenses, admissions: item.admissions, missing_proof: item.missing_proof})}</div>`))}
       ${litigationReportSection('Issues and Proof Elements', litigationReportList(result.issues || [], item => `<div class="item"><strong>${esc(litigationDisplayValue(item.title || item.issue || 'Issue'))}</strong>${litigationReportRows({proof_elements: item.proof_elements, burdens: item.burdens, disputed_facts: item.disputed_facts, admissions: item.admissions, missing_proof: item.missing_proof})}</div>`))}
-      ${litigationReportSection('Factual Chronology', litigationReportList(result.chronology || [], item => `<div class="item"><strong>${esc(litigationDisplayValue(item.date || item.event_date || 'Date not found'))}</strong><span>${esc(litigationDisplayValue(item.description))}</span></div>`))}
+      ${litigationReportSection('Factual Chronology', litigationReportList(result.chronology || [], litigationChronologyItem))}
       ${litigationReportSection('Evidence Matrix', litigationReportList(result.evidence_matrix || [], item => `<div class="item"><strong>${esc(litigationDisplayValue(item.issue || 'Issue'))}</strong>${litigationReportRows({element: item.element, supporting_evidence: item.supporting_evidence, adverse_evidence: item.adverse_evidence, gaps: item.gaps})}</div>`), {pageBreak: true})}
       ${litigationReportSection('Discovery Analysis', litigationReportList(result.discovery_analysis || [], item => `<div class="item"><strong>${esc(litigationDisplayValue(item.item_type || 'Discovery'))}</strong>${litigationReportRows({description: item.description, status: item.status, confidence_score: item.confidence_score})}</div>`))}
       ${litigationReportSection('Witness Preparation', litigationReportList(result.witness_prep || [], item => `<div class="item"><strong>${esc(litigationDisplayValue(item.name || 'Witness'))}</strong>${litigationReportRows({role: item.role, topics: item.topics, admissions: item.admissions, contradictions: item.contradictions, prep_questions: item.prep_questions})}</div>`))}
@@ -404,9 +428,11 @@ function renderLitigationPrepResult() {
   if (!result || !grid || !preview || !side) return;
   grid.style.display = 'grid';
   const config = result.config || {};
-  if (meta) meta.textContent = `${config.party_role || 'neutral analysis'}${config.court ? ' · ' + config.court : ''}${config.jurisdiction ? ' · ' + config.jurisdiction : ''}`;
+  const usageMeta = aiRunUsageSummary(result);
+  if (meta) meta.textContent = [config.party_role || 'neutral analysis', config.court, config.jurisdiction, usageMeta].filter(Boolean).join(' · ');
   preview.innerHTML = sanitizeDraftHtml(litigationReportStyles() + litigationPrepReportHtml(result, false));
   side.innerHTML = `
+    ${aiRunUsageDetailsHtml(result)}
     <div class="translate-review-section"><strong>Warnings</strong>${renderTranslationList(result.warnings || [], 'Human legal review required.')}</div>
     <div class="translate-review-section"><strong>Agent Trace</strong>${renderTranslationList((result.agentic_review?.agent_trace || []).map(step => `${step.step_name || 'agent'}: ${step.status || 'unknown'}`), 'No agent trace returned.')}</div>
     <div class="translate-review-section"><strong>Sources</strong>${renderTranslationList((result.sources || []).map(litigationSourceLabel), 'No source documents returned.')}</div>

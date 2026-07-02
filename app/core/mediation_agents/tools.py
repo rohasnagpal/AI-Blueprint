@@ -148,16 +148,58 @@ def _chronology_builder(source_bundle: list[dict[str, Any]]) -> list[dict[str, A
     for source in source_bundle:
         content = str(source.get("content") or "")
         for match in date_pattern.finditer(content):
-            start = max(0, match.start() - 180)
-            end = min(len(content), match.end() + 220)
+            description = _chronology_event_description(content, match)
             events.append({
                 "date": match.group(0),
-                "description": content[start:end].strip(),
+                "description": description,
                 "relevance": "Potential mediation chronology event requiring lawyer review.",
-                "source": _source_anchor(source, content[start:end].strip()),
+                "source": _source_anchor(source, description),
                 "confidence_score": 0.72,
             })
     return events[:80]
+
+
+def _chronology_event_description(content: str, match: re.Match[str]) -> str:
+    before_window = content[max(0, match.start() - 140):match.start()]
+    after_window = content[match.end():min(len(content), match.end() + 260)]
+    label_pattern = re.compile(
+        r"(?:Document ID|FIR No\.?\s*/\s*Year|Date\s*&\s*time of FIR|Date\s*/\s*period of occurrence|"
+        r"Date information first received at P\.S\.|Date|Filing deadline|Hearing date|Notice date|"
+        r"Complaint filed|Claim filed|Agreement date|Termination date|Mediation date|Caucus date)\s*:?\s*$",
+        re.I,
+    )
+    label_match = None
+    for candidate in label_pattern.finditer(before_window):
+        label_match = candidate
+    start = match.start()
+    if label_match:
+        start = max(0, match.start() - len(before_window) + label_match.start())
+    else:
+        boundary = max(before_window.rfind("\n"), before_window.rfind(". "), before_window.rfind("; "))
+        if boundary >= 0 and len(before_window) - boundary <= 90:
+            start = max(0, match.start() - len(before_window) + boundary + 1)
+
+    next_label = re.search(
+        r"\s+(?=(?:Document ID|Police Station|FIR No\.?\s*/\s*Year|Date\s*&\s*time of FIR|"
+        r"Date\s*/\s*period of occurrence|Date information first received at P\.S\.|"
+        r"Offences alleged|Informant|Complainant|Accused|Mediator|Party)\b)",
+        after_window,
+        re.I,
+    )
+    sentence_end = re.search(r"(?<=[.!?])\s+", after_window)
+    newline = after_window.find("\n")
+    ends = [len(after_window)]
+    if next_label:
+        ends.append(next_label.start())
+    if sentence_end and sentence_end.start() >= 24:
+        ends.append(sentence_end.start())
+    if newline >= 0:
+        ends.append(newline)
+    end = match.end() + min(ends)
+    description = re.sub(r"\s+", " ", content[start:end]).strip(" -:;\n\t")
+    if len(description) > 260:
+        description = description[:257].rstrip() + "..."
+    return description or match.group(0)
 
 
 def _issue_evidence_mapper(source_bundle: list[dict[str, Any]], existing_outputs: dict[str, Any]) -> list[dict[str, Any]]:
