@@ -184,6 +184,58 @@
       letter-spacing: 0.04em;
       text-transform: uppercase;
     }
+    .field-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 7px;
+    }
+    .field-label-row label { margin-bottom: 0; }
+    .resource-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 9px;
+    }
+    .ui-link {
+      display: inline-flex;
+      align-items: center;
+      min-height: 30px;
+      padding: 5px 10px;
+      color: var(--accent-dark);
+      background: var(--accent-soft);
+      border: 1px solid #f5d98a;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      line-height: 1.2;
+      text-decoration: none;
+      text-transform: none;
+      transition: color var(--transition), background var(--transition), border-color var(--transition), transform var(--transition);
+    }
+    .ui-link:hover {
+      color: #fff;
+      background: var(--accent);
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+    .ui-link.compact {
+      min-height: 25px;
+      padding: 4px 9px;
+      font-size: 11px;
+    }
+    .text-link {
+      color: var(--accent-dark);
+      font-weight: 700;
+      text-decoration: none;
+      border-bottom: 1px solid rgba(180, 83, 9, 0.35);
+      transition: color var(--transition), border-color var(--transition);
+    }
+    .text-link:hover {
+      color: var(--accent);
+      border-color: var(--accent);
+    }
     .input, .textarea {
       width: 100%;
       color: var(--text);
@@ -383,18 +435,21 @@
     .status-box {
       display: none;
       padding: 12px 14px;
-      color: var(--text);
-      background: var(--surface);
-      border: 1px solid var(--border);
+      color: var(--warning);
+      background: #fff7e6;
+      border: 1px solid #f3cf8a;
+      border-left: 4px solid var(--accent);
       border-radius: var(--radius-sm);
-      box-shadow: var(--shadow-sm);
+      box-shadow: 0 3px 12px rgba(146, 64, 14, 0.08);
       font-size: 13px;
+      font-weight: 600;
     }
     .status-box.active { display: block; }
     .status-box.done {
       color: #166534;
       background: var(--success-soft);
       border-color: #bbf7d0;
+      border-left-color: var(--success);
     }
     .error-card {
       display: none;
@@ -468,12 +523,21 @@
       color: var(--text-subtle);
       font-size: 13px;
     }
+    .answer-empty-state {
+      padding: 30px 18px;
+      color: var(--text-muted);
+      background: #fffefb;
+      border: 1px dashed var(--input-border);
+      border-radius: var(--radius-sm);
+      text-align: center;
+    }
     .markdown-body {
       color: var(--text);
       font-size: 15px;
       line-height: 1.72;
     }
-    .markdown-body h1, .markdown-body h2, .markdown-body h3 {
+    .markdown-body h1, .markdown-body h2, .markdown-body h3,
+    .markdown-body h4, .markdown-body h5, .markdown-body h6 {
       margin: 1.35em 0 0.55em;
       line-height: 1.22;
     }
@@ -487,6 +551,14 @@
     }
     .markdown-body h2 { font-size: 19px; }
     .markdown-body h3 { font-size: 16px; }
+    .markdown-body h4 { font-size: 14.5px; }
+    .markdown-body h5 { font-size: 13.5px; }
+    .markdown-body h6 {
+      color: var(--text-muted);
+      font-size: 12.5px;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
     .markdown-body p, .markdown-body ul, .markdown-body ol, .markdown-body pre, .markdown-body blockquote {
       margin: 0 0 0.85em;
     }
@@ -516,6 +588,40 @@
       border-left: 3px solid var(--accent);
       background: var(--accent-soft);
       color: var(--text-muted);
+    }
+    .markdown-body hr {
+      height: 1px;
+      margin: 1.4em 0;
+      background: var(--border);
+      border: 0;
+    }
+    .markdown-table-wrap {
+      overflow-x: auto;
+      margin: 0 0 1.1em;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+    .markdown-body table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--surface);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .markdown-body th, .markdown-body td {
+      min-width: 130px;
+      padding: 9px 11px;
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+    .markdown-body th:last-child, .markdown-body td:last-child { border-right: 0; }
+    .markdown-body tr:last-child td { border-bottom: 0; }
+    .markdown-body th {
+      color: var(--text);
+      background: #f3f0e9;
+      font-weight: 700;
     }
     .how-it-works-list {
       display: grid;
@@ -560,7 +666,7 @@
         <button class="settings-card-header" type="button" data-accordion-target="settingsCard" aria-expanded="false">
           <div>
             <div class="settings-card-title">Settings</div>
-            <div class="settings-card-subtitle">Add / edit / remove your OpenRouter key, check your credits, and choose models for each step.</div>
+            <div class="settings-card-subtitle">Add / edit / remove your OpenRouter key, check account credits or key usage, and choose models for each step.</div>
           </div>
           <span class="accordion-icon" aria-hidden="true">⌄</span>
         </button>
@@ -568,7 +674,10 @@
           <div class="settings-stack">
             <section class="settings-section">
               <div class="field">
-                <label for="apiKey">OpenRouter API Key <a href="https://openrouter.ai/" target="_blank"></a></label>
+                <div class="field-label-row">
+                  <label for="apiKey">OpenRouter API Key</label>
+                  <a class="ui-link compact" href="https://openrouter.ai/" target="_blank" rel="noopener noreferrer">Get a key ↗</a>
+                </div>
                 <div class="api-key-row">
                   <input class="input" id="apiKey" type="password" autocomplete="off" placeholder="sk-or-...">
                   <div class="api-key-actions">
@@ -578,7 +687,7 @@
                 </div>
                 <div class="hint">Your key is stored only in this browser. Do not use this on a shared device.</div>
                 <div class="credit-row">
-                  <button class="btn-secondary" type="button" id="creditsBtn">Check Credits</button>
+                  <button class="btn-secondary" type="button" id="creditsBtn">Check Credits / Usage</button>
                   <span class="meta-pill" id="creditsInfo">Credits: not checked</span>
                 </div>
               </div>
@@ -610,6 +719,7 @@
                 </div>
                 <div class="hint">Choose the model used for each internal step before running a task.</div>
                 <div class="hint" id="modelListStatus">Using fallback model list until OpenRouter models load.</div>
+                <div class="hint">Input is the text sent to a model—including your request, documents, instructions, and relevant context—while output is the text it generates. “/M” means the price per one million tokens; because Mini runs four AI calls, the same material may contribute to input costs more than once.</div>
               </div>
             </section>
 
@@ -642,7 +752,14 @@
         <div class="settings-card-header">
           <div>
             <div class="settings-card-title">Request</div>
-            <div class="settings-card-subtitle">Describe the legal work product you need. AI Blueprint (Mini) infers the task.</div>
+            <div class="settings-card-subtitle">
+              Describe the legal work product you need. AI Blueprint (Mini) infers the task.
+              <div class="resource-links" aria-label="Sample resources">
+                <a class="ui-link" href="https://www.rohasnagpal.com/synthetic/CloudFlow_SaaS_Agreement.txt" target="_blank" rel="noopener noreferrer">Sample contract ↗</a>
+                <a class="ui-link" href="https://www.rohasnagpal.com/synthetic/CloudFlow_SaaS_Agreement_Prompts.html" target="_blank" rel="noopener noreferrer">Sample prompts ↗</a>
+                <a class="ui-link" href="https://www.rohasnagpal.com/synthetic/CloudFlow_SaaS_Agreement_Answers.html" target="_blank" rel="noopener noreferrer">Sample answers ↗</a>
+              </div>
+            </div>
           </div>
         </div>
         <div class="card-body">
@@ -653,7 +770,7 @@
               <button class="btn-secondary hidden" type="button" id="cancelBtn">Cancel</button>
               <button class="btn-secondary hidden" type="button" id="retryBtn">Retry from failed step</button>
             </div>
-            <div class="run-note">This runs 4 AI calls. Larger or premium models may cost more and take longer.</div>
+            <div class="run-note">This runs 4 AI calls. Larger or reasoning-heavy models may cost more; long-form steps can take up to five minutes.</div>
           </div>
           <div class="request-meta hidden" id="requestUsageMeta">
             <span class="meta-pill" id="usageInfo">Current request tokens: 0</span>
@@ -680,13 +797,13 @@
         </div>
       </div>
 
-      <div class="settings-card hidden" id="outputCard">
+      <div class="settings-card" id="outputCard" tabindex="-1" aria-labelledby="answerTitle">
         <div class="settings-card-header">
           <div>
-            <div class="settings-card-title">Output</div>
-            <div class="settings-card-subtitle">Final reviewed Markdown output.</div>
+            <div class="settings-card-title" id="answerTitle">Answer</div>
+            <div class="settings-card-subtitle">Your final reviewed answer appears here after all four steps finish.</div>
           </div>
-          <div class="actions">
+          <div class="actions hidden" id="outputActions">
             <button class="btn-secondary" type="button" id="copyBtn">Copy Output</button>
             <button class="btn-secondary" type="button" id="exportBtn">Export Markdown</button>
             <button class="btn-secondary" type="button" id="exportHtmlBtn">Export HTML</button>
@@ -694,7 +811,9 @@
             <button class="btn-secondary" type="button" id="clearAllBtn">Clear All</button>
           </div>
         </div>
-        <div id="output" class="output-list"></div>
+        <div id="output" class="output-list" aria-live="polite">
+          <div class="answer-empty-state">Run a request and the answer will appear here.</div>
+        </div>
       </div>
 
       <div class="settings-card collapsed" id="howItWorksCard">
@@ -720,7 +839,7 @@
           <div>
             <div class="settings-card-title">Need More Power and Features?</div>
             <div class="settings-card-subtitle">
-              Try <a href="https://github.com/rohasnagpal/AI-Blueprint" target="_blank" rel="noopener noreferrer">AI Blueprint (Max)</a> for the full legal AI workspace.
+              Try <a class="text-link" href="https://github.com/rohasnagpal/AI-Blueprint" target="_blank" rel="noopener noreferrer">AI Blueprint (Max) ↗</a> for the full legal AI workspace.
             </div>
           </div>
         </div>
@@ -743,12 +862,20 @@
     The user sees only the final reviewed output.
     */
 
-    const OPENROUTER_TIMEOUT_MS = 90000;
+    const OPENROUTER_INTERNAL_TIMEOUT_MS = 180000;
+    const OPENROUTER_LONG_TIMEOUT_MS = 300000;
     const OPENROUTER_REFERER = "http://localhost";
     const OPENROUTER_TITLE = "AI Blueprint Mini";
     const MAX_DOCUMENT_CHARS = 1000000;
     const MAX_CONVERSATION_CONTEXT_CHARS = 16000;
     const API_KEY_STORAGE_KEY = "aiBlueprintMiniOpenRouterKey";
+    const MODEL_SELECTION_STORAGE_KEY = "aiBlueprintMiniModelSelections";
+    const MODEL_SELECT_KEYS = {
+      modelOverrideIntake: "intake",
+      modelOverrideDocument: "document",
+      modelOverrideWork: "work",
+      modelOverrideReview: "review"
+    };
     const OUTPUT_TOKEN_LIMITS = {
       intake: 900,
       document: 2500,
@@ -765,6 +892,26 @@
       { value: "openai/gpt-4.1-mini", label: "GPT-4.1 Mini" },
       { value: "openai/gpt-4.1", label: "GPT-4.1" }
     ];
+
+    const PROVIDER_LABELS = {
+      "ai21": "AI21 Labs",
+      "alibaba": "Alibaba",
+      "amazon": "Amazon",
+      "anthropic": "Anthropic",
+      "cohere": "Cohere",
+      "deepseek": "DeepSeek",
+      "google": "Google",
+      "meta-llama": "Meta",
+      "microsoft": "Microsoft",
+      "minimax": "MiniMax",
+      "mistralai": "Mistral AI",
+      "moonshotai": "Moonshot AI",
+      "nvidia": "NVIDIA",
+      "openai": "OpenAI",
+      "perplexity": "Perplexity",
+      "qwen": "Qwen",
+      "x-ai": "xAI"
+    };
 
     let uploadedDocs = [];
     let intakeResult = null;
@@ -812,6 +959,7 @@
       debugDetails: document.getElementById("debugDetails"),
       debugOutput: document.getElementById("debugOutput"),
       outputCard: document.getElementById("outputCard"),
+      outputActions: document.getElementById("outputActions"),
       output: document.getElementById("output"),
       copyBtn: document.getElementById("copyBtn"),
       exportBtn: document.getElementById("exportBtn"),
@@ -953,7 +1101,7 @@ Rules:
       const headers = {
         "Authorization": `Bearer ${apiKey}`,
         "HTTP-Referer": OPENROUTER_REFERER,
-        "X-Title": OPENROUTER_TITLE
+        "X-OpenRouter-Title": OPENROUTER_TITLE
       };
       if (includeJson) headers["Content-Type"] = "application/json";
       return headers;
@@ -1059,13 +1207,13 @@ Rules:
       els.debugDetails.classList.add("hidden");
     }
 
-    async function callOpenRouter(model, systemPrompt, userContent, maxTokens) {
+    async function callOpenRouter(model, systemPrompt, userContent, maxTokens, timeoutMs = OPENROUTER_INTERNAL_TIMEOUT_MS) {
       const apiKey = cleanOpenRouterApiKey(els.apiKey.value);
       const keyError = validateOpenRouterApiKey(apiKey);
       if (keyError) throw new Error(keyError);
       const controller = new AbortController();
       activeAbortController = controller;
-      const timer = setTimeout(() => controller.abort(), OPENROUTER_TIMEOUT_MS);
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
       try {
         const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
           method: "POST",
@@ -1104,7 +1252,10 @@ Rules:
         };
       } catch (err) {
         if (err.name === "AbortError") {
-          const error = new Error(cancelRequested ? "Run cancelled by user." : "Step timed out after 90 seconds. You can retry from this step.");
+          const timeoutLabel = timeoutMs >= 60000 && timeoutMs % 60000 === 0
+            ? `${timeoutMs / 60000} minutes`
+            : `${Math.round(timeoutMs / 1000)} seconds`;
+          const error = new Error(cancelRequested ? "Run cancelled by user." : `Step timed out after ${timeoutLabel}. You can retry from this step or select a faster model.`);
           error.timeout = !cancelRequested;
           error.cancelled = cancelRequested;
           throw error;
@@ -1132,30 +1283,82 @@ Rules:
       els.creditsBtn.disabled = true;
       els.creditsInfo.textContent = "Credits: checking...";
       try {
-        const response = await fetch("https://openrouter.ai/api/v1/credits", {
-          method: "GET",
-          headers: openRouterHeaders(apiKey, false)
-        });
-        const rawText = await response.text();
-        if (!response.ok) {
-          const readable = readableOpenRouterError(rawText) || response.statusText || "Unable to read credits.";
-          els.creditsInfo.textContent = response.status === 401 || response.status === 403
-            ? "Credits: management key required"
-            : "Credits: check failed";
-          setError(`OpenRouter credits check failed.\nOpenRouter error: ${readable}\nThe credits endpoint requires an OpenRouter management key. Normal API keys may not have access.`, rawText);
+        const keyUsage = await fetchOpenRouterJson("https://openrouter.ai/api/v1/key", apiKey);
+        if (keyUsage.ok) {
+          const summary = summarizeOpenRouterKeyUsage(keyUsage.data);
+          if (summary.isManagementKey) {
+            const credits = await fetchOpenRouterJson("https://openrouter.ai/api/v1/credits", apiKey);
+            if (credits.ok) {
+              const totalCredits = Number(credits.data?.data?.total_credits || 0);
+              const totalUsage = Number(credits.data?.data?.total_usage || 0);
+              const remaining = totalCredits - totalUsage;
+              els.creditsInfo.textContent = `Credits: ${formatCurrency(remaining)} remaining`;
+              clearError();
+              return;
+            }
+          }
+          els.creditsInfo.textContent = summary.shortLabel;
+          setStatus(summary.detail);
+          clearError();
           return;
         }
-        const data = JSON.parse(rawText);
-        const totalCredits = Number(data?.data?.total_credits || 0);
-        const totalUsage = Number(data?.data?.total_usage || 0);
-        const remaining = totalCredits - totalUsage;
-        els.creditsInfo.textContent = `Credits: ${formatCurrency(remaining)} remaining`;
+
+        const keyReadable = readableOpenRouterError(keyUsage.rawText) || keyUsage.response.statusText || "Unable to read key usage.";
+        els.creditsInfo.textContent = keyUsage.response.status === 401 || keyUsage.response.status === 403
+          ? "Key: invalid or unauthorized"
+          : "Credits: check failed";
+        setError(`OpenRouter key check failed.\nOpenRouter error: ${keyReadable}`, keyUsage.rawText);
       } catch (err) {
         els.creditsInfo.textContent = "Credits: check failed";
         setError(`OpenRouter credits check failed.\nOpenRouter error: ${err.message || err}`, "");
       } finally {
         els.creditsBtn.disabled = false;
       }
+    }
+
+    async function fetchOpenRouterJson(url, apiKey) {
+      const response = await fetch(url, {
+        method: "GET",
+        headers: openRouterHeaders(apiKey, false)
+      });
+      const rawText = await response.text();
+      let data = null;
+      if (rawText) {
+        try {
+          data = JSON.parse(rawText);
+        } catch (err) {
+          if (response.ok) throw new Error("OpenRouter returned a non-JSON API response.");
+        }
+      }
+      return { ok: response.ok, response, rawText, data };
+    }
+
+    function summarizeOpenRouterKeyUsage(data) {
+      const details = data?.data || data || {};
+      const usage = Number(details.usage || 0);
+      const remaining = details.limit_remaining === null || details.limit_remaining === undefined || details.limit_remaining === ""
+        ? null
+        : Number(details.limit_remaining);
+      const limit = details.limit === null || details.limit === undefined || details.limit === ""
+        ? null
+        : Number(details.limit);
+      const isManagementKey = Boolean(details.is_management_key || details.is_provisioning_key);
+
+      if (Number.isFinite(remaining)) {
+        return {
+          shortLabel: `Key: ${formatCurrency(remaining)} remaining`,
+          detail: Number.isFinite(limit) && limit > 0
+            ? `OpenRouter key usage: ${formatCurrency(usage)} used of ${formatCurrency(limit)} key limit.`
+            : "OpenRouter key is valid. This key does not expose an account-level credit balance.",
+          isManagementKey
+        };
+      }
+
+      return {
+        shortLabel: `Key: ${formatCurrency(usage)} used`,
+        detail: "OpenRouter key is valid. This key does not expose an account-level credit balance.",
+        isManagementKey
+      };
     }
 
     async function extractTextFromFile(file) {
@@ -1300,13 +1503,62 @@ Rules:
       };
     }
 
-    function parseJsonLoose(text) {
+    function parseJsonLoose(text, allowTruncationRepair = false) {
       let cleaned = String(text || "").trim();
       cleaned = cleaned.replace(/^```json\s*/i, "").replace(/^```\s*/i, "").replace(/```$/i, "").trim();
       const start = cleaned.indexOf("{");
       const end = cleaned.lastIndexOf("}");
-      if (start === -1 || end === -1 || end <= start) throw new Error("No JSON object found.");
-      return JSON.parse(cleaned.slice(start, end + 1));
+      if (start === -1) throw new Error("No JSON object found.");
+      if (end > start) {
+        try {
+          return JSON.parse(cleaned.slice(start, end + 1));
+        } catch (err) {
+          if (!allowTruncationRepair) throw err;
+        }
+      } else if (!allowTruncationRepair) {
+        throw new Error("Incomplete JSON object.");
+      }
+      return repairTruncatedJson(cleaned.slice(start));
+    }
+
+    function repairTruncatedJson(candidate) {
+      let repaired = String(candidate || "").trim();
+      const stack = [];
+      let inString = false;
+      let escaped = false;
+      for (const char of repaired) {
+        if (inString) {
+          if (escaped) escaped = false;
+          else if (char === "\\") escaped = true;
+          else if (char === '"') inString = false;
+          continue;
+        }
+        if (char === '"') {
+          inString = true;
+        } else if (char === "{" || char === "[") {
+          stack.push(char);
+        } else if (char === "}" || char === "]") {
+          const expected = char === "}" ? "{" : "[";
+          if (stack.pop() !== expected) throw new Error("Mismatched JSON delimiters.");
+        }
+      }
+      if (!stack.length) throw new Error("JSON is invalid rather than truncated.");
+      if (inString) {
+        if (escaped) repaired = repaired.slice(0, -1);
+        repaired += '"';
+      }
+      if (/[:,]\s*$/.test(repaired)) {
+        repaired = /:\s*$/.test(repaired) ? `${repaired} null` : repaired.replace(/,\s*$/, "");
+      }
+      while (stack.length) {
+        repaired = repaired.replace(/,\s*$/, "");
+        repaired += stack.pop() === "{" ? "}" : "]";
+      }
+      const parsed = JSON.parse(repaired);
+      const warning = "An internal model response was cut off at the end and safely recovered; verify that no final items were omitted.";
+      if (Array.isArray(parsed?.caveats)) parsed.caveats.push(warning);
+      else if (parsed && typeof parsed === "object") parsed.recovery_warning = warning;
+      return parsed;
     }
 
     async function runPipeline() {
@@ -1404,6 +1656,7 @@ Rules:
         lastRawModelOutput = "";
         addOutputToHistory(userPrompt, finalOutput);
         setStatus("Done.");
+        revealLatestAnswer();
       } catch (err) {
         if (err.cancelled || cancelRequested) {
           failedStep = null;
@@ -1429,13 +1682,14 @@ Rules:
         try {
           return parseJsonLoose(first);
         } catch (firstParseErr) {
-          const retryPrompt = `${userContent}\n\nYour previous response was invalid, too long, or truncated. Return compact strict JSON only. No markdown. No explanation. No code fences. Use this compact shape: {"documents_provided":true,"documents_reviewed":[],"extraction_quality":"good|partial|poor","key_facts":[],"relevant_clauses":[],"risks_or_issues":[],"redactions_or_gaps":[],"assumptions":[],"caveats":[]}. Keep each array to the most relevant 12 items. Use short strings.`;
-          const secondResponse = await callOpenRouter(model, systemPrompt, retryPrompt, maxTokens);
+          const retryPrompt = `${userContent}\n\nYour previous response was invalid, too long, or truncated. Return compact strict JSON only. No markdown. No explanation. No code fences. Use this compact shape: {"documents_provided":true,"documents_reviewed":[],"extraction_quality":"good|partial|poor","key_facts":[],"relevant_clauses":[],"risks_or_issues":[],"redactions_or_gaps":[],"assumptions":[],"caveats":[]}. Keep each array to the 8 most important short items. Close every string, array, and object.`;
+          const retryMaxTokens = Math.max(maxTokens, step === 2 ? 4000 : 1600);
+          const secondResponse = await callOpenRouter(model, systemPrompt, retryPrompt, retryMaxTokens);
           addUsage(`${stepName} JSON retry`, secondResponse.model || model, secondResponse.usage);
           const second = secondResponse.content;
           lastRawModelOutput = second;
           try {
-            return parseJsonLoose(second);
+            return parseJsonLoose(second, true);
           } catch (secondParseErr) {
             const error = new Error(`The ${stepName} returned invalid JSON.`);
             error.step = step;
@@ -1455,7 +1709,7 @@ Rules:
 
     async function runTextStep(step, stepName, model, systemPrompt, userContent, maxTokens) {
       try {
-        const response = await callOpenRouter(model, systemPrompt, userContent, maxTokens);
+        const response = await callOpenRouter(model, systemPrompt, userContent, maxTokens, OPENROUTER_LONG_TIMEOUT_MS);
         addUsage(stepName, response.model || model, response.usage);
         const text = response.content;
         lastRawModelOutput = text;
@@ -1574,6 +1828,23 @@ Rules:
       };
     }
 
+    function loadSavedModelSelections() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(MODEL_SELECTION_STORAGE_KEY) || "{}");
+        return saved && typeof saved === "object" ? saved : {};
+      } catch (err) {
+        return {};
+      }
+    }
+
+    function saveSelectedModels() {
+      try {
+        localStorage.setItem(MODEL_SELECTION_STORAGE_KEY, JSON.stringify(selectedModels()));
+      } catch (err) {
+        // Model selection still works for this session if browser storage is unavailable.
+      }
+    }
+
     function missingSelectedModels(models) {
       const labels = {
         intake: "Intake",
@@ -1587,9 +1858,28 @@ Rules:
     }
 
     function populateModelOverride(options = MODEL_OPTIONS, statusMessage = "Using fallback model list.") {
-      const renderedOptions = options.map(option => `<option value="${escapeHtml(option.value)}">${escapeHtml(option.label)}${option.value ? ` (${escapeHtml(option.value)})` : ""}</option>`).join("");
+      const placeholder = options.find(option => !option.value) || { value: "", label: "Select model" };
+      const groups = new Map();
+      options.filter(option => option.value).forEach(option => {
+        const provider = modelProviderLabel(option);
+        if (!groups.has(provider)) groups.set(provider, []);
+        groups.get(provider).push(option);
+      });
+      const renderedGroups = Array.from(groups.entries())
+        .sort(([providerA], [providerB]) => providerA.localeCompare(providerB))
+        .map(([provider, providerOptions]) => {
+          const renderedProviderOptions = providerOptions
+            .sort((a, b) => String(a.label).localeCompare(String(b.label)))
+            .map(option => `<option value="${escapeHtml(option.value)}">${escapeHtml(formatModelOptionLabel(option))}</option>`)
+            .join("");
+          return `<optgroup label="${escapeHtml(provider)}">${renderedProviderOptions}</optgroup>`;
+        })
+        .join("");
+      const renderedOptions = `<option value="">${escapeHtml(placeholder.label)}</option>${renderedGroups}`;
+      const savedSelections = loadSavedModelSelections();
       modelOverrideSelects().forEach(select => {
-        const currentValue = select.value;
+        const selectionKey = MODEL_SELECT_KEYS[select.id];
+        const currentValue = select.value || savedSelections[selectionKey] || "";
         select.innerHTML = renderedOptions;
         if (currentValue && Array.from(select.options).some(option => option.value === currentValue)) {
           select.value = currentValue;
@@ -1598,6 +1888,44 @@ Rules:
         }
       });
       els.modelListStatus.textContent = statusMessage;
+    }
+
+    function modelProviderLabel(option) {
+      const providerId = String(option.provider || option.value || "").split("/")[0].trim().toLowerCase();
+      if (!providerId) return "Other";
+      if (PROVIDER_LABELS[providerId]) return PROVIDER_LABELS[providerId];
+      return providerId
+        .split(/[-_]/)
+        .filter(Boolean)
+        .map(part => part.charAt(0).toUpperCase() + part.slice(1))
+        .join(" ") || "Other";
+    }
+
+    function formatModelOptionLabel(option) {
+      if (!option.value) return option.label;
+      const modelName = modelDisplayName(option);
+      const pricing = modelPricing[option.value];
+      const promptPrice = Number(pricing?.prompt);
+      const completionPrice = Number(pricing?.completion);
+      if (!Number.isFinite(promptPrice) || promptPrice < 0 || !Number.isFinite(completionPrice) || completionPrice < 0) {
+        return `${modelName} — pricing unavailable`;
+      }
+      return `${modelName} — ${formatPerMillionTokens(promptPrice)}/M input · ${formatPerMillionTokens(completionPrice)}/M output`;
+    }
+
+    function modelDisplayName(option) {
+      const label = String(option.label || option.value || "").trim();
+      const provider = modelProviderLabel(option);
+      const providerPrefix = `${provider}:`;
+      return label.toLowerCase().startsWith(providerPrefix.toLowerCase())
+        ? label.slice(providerPrefix.length).trim()
+        : label;
+    }
+
+    function formatPerMillionTokens(perTokenPrice) {
+      const perMillion = perTokenPrice * 1_000_000;
+      const digits = perMillion > 0 && perMillion < 0.01 ? 4 : perMillion < 1 ? 2 : perMillion < 10 ? 2 : 0;
+      return `$${perMillion.toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: 4 })}`;
     }
 
     function updateModelPricing(models) {
@@ -1730,7 +2058,7 @@ Rules:
       color: #6b6860;
       font-size: 12px;
     }
-    h1, h2, h3 { color: #1a1915; line-height: 1.22; page-break-after: avoid; }
+    h1, h2, h3, h4, h5, h6 { color: #1a1915; line-height: 1.22; page-break-after: avoid; }
     h1 {
       margin: 0 0 18px;
       padding-bottom: 12px;
@@ -1741,6 +2069,9 @@ Rules:
     }
     h2 { margin: 1.45em 0 0.55em; font-size: 20px; }
     h3 { margin: 1.25em 0 0.45em; font-size: 16px; }
+    h4 { margin: 1.2em 0 0.45em; font-size: 14.5px; }
+    h5 { margin: 1.15em 0 0.4em; font-size: 13.5px; }
+    h6 { margin: 1.1em 0 0.4em; color: #6b6860; font-size: 12.5px; text-transform: uppercase; }
     p, ul, ol, blockquote, pre { margin: 0 0 0.9em; }
     ul, ol { padding-left: 1.45em; }
     li { margin: 0.22em 0; }
@@ -1766,13 +2097,20 @@ Rules:
       white-space: pre-wrap;
     }
     pre code { padding: 0; background: transparent; }
+    hr { height: 1px; margin: 1.4em 0; background: #e8e5df; border: 0; }
+    .markdown-table-wrap { overflow-x: auto; margin: 0 0 1.1em; border: 1px solid #e8e5df; border-radius: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.5; }
+    th, td { padding: 9px 11px; border-right: 1px solid #e8e5df; border-bottom: 1px solid #e8e5df; text-align: left; vertical-align: top; }
+    th:last-child, td:last-child { border-right: 0; }
+    tr:last-child td { border-bottom: 0; }
+    th { background: #f3f0e9; font-weight: 700; }
     @page { margin: 0.65in; }
     @media print {
       body { background: #fff; font-size: 12pt; }
       main { width: auto; padding: 0; }
       .sheet { border: 0; box-shadow: none; padding: 0; }
       a { color: inherit; text-decoration: none; }
-      h1, h2, h3, blockquote, pre { break-inside: avoid; }
+      h1, h2, h3, h4, h5, h6, blockquote, pre, table { break-inside: avoid; }
     }
   </style>
 </head>
@@ -1909,9 +2247,9 @@ Rules:
     }
 
     function renderOutputHistory() {
-      els.outputCard.classList.toggle("hidden", outputHistory.length === 0);
+      els.outputActions.classList.toggle("hidden", outputHistory.length === 0);
       if (!outputHistory.length) {
-        els.output.innerHTML = "";
+        els.output.innerHTML = '<div class="answer-empty-state">Run a request and the answer will appear here.</div>';
         return;
       }
       els.output.innerHTML = outputHistory.map((entry, index) => {
@@ -1930,6 +2268,14 @@ Rules:
           <div class="output-entry-body markdown-body">${renderMarkdown(entry.output)}</div>
         </article>`;
       }).join("");
+    }
+
+    function revealLatestAnswer() {
+      if (!outputHistory.length) return;
+      window.requestAnimationFrame(() => {
+        els.outputCard.scrollIntoView({ behavior: "smooth", block: "start" });
+        els.outputCard.focus({ preventScroll: true });
+      });
     }
 
     function renderMarkdown(markdown) {
@@ -1951,7 +2297,8 @@ Rules:
         currentOrderedNumber = 0;
         lastOrderedNumber = 0;
       };
-      lines.forEach(line => {
+      for (let lineIndex = 0; lineIndex < lines.length; lineIndex += 1) {
+        const line = lines[lineIndex];
         if (line.trim().startsWith("```")) {
           if (inCode) {
             html += `<pre><code>${escapeHtml(code.join("\n"))}</code></pre>`;
@@ -1961,23 +2308,48 @@ Rules:
             closeLists();
             inCode = true;
           }
-          return;
+          continue;
         }
         if (inCode) {
           code.push(line);
-          return;
+          continue;
         }
         if (!line.trim()) {
           closeLists();
-          return;
+          continue;
         }
-        if (/^###\s+/.test(line)) { closeLists(); resetOrderedSequence(); html += `<h3>${inlineMarkdown(line.replace(/^###\s+/, ""))}</h3>`; return; }
-        if (/^##\s+/.test(line)) { closeLists(); resetOrderedSequence(); html += `<h2>${inlineMarkdown(line.replace(/^##\s+/, ""))}</h2>`; return; }
-        if (/^#\s+/.test(line)) { closeLists(); resetOrderedSequence(); html += `<h1>${inlineMarkdown(line.replace(/^#\s+/, ""))}</h1>`; return; }
+        const headingMatch = line.match(/^\s*(#{1,6})\s+(.+?)\s*#*\s*$/);
+        if (headingMatch) {
+          closeLists();
+          resetOrderedSequence();
+          const level = headingMatch[1].length;
+          html += `<h${level}>${inlineMarkdown(headingMatch[2])}</h${level}>`;
+          continue;
+        }
+        if (/^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/.test(line)) {
+          closeLists();
+          resetOrderedSequence();
+          html += "<hr>";
+          continue;
+        }
+        if (isMarkdownTableRow(line) && isMarkdownTableDelimiter(lines[lineIndex + 1] || "")) {
+          closeLists();
+          resetOrderedSequence();
+          const headers = splitMarkdownTableRow(line);
+          const rows = [];
+          lineIndex += 2;
+          while (lineIndex < lines.length && isMarkdownTableRow(lines[lineIndex]) && lines[lineIndex].trim()) {
+            rows.push(splitMarkdownTableRow(lines[lineIndex]));
+            lineIndex += 1;
+          }
+          lineIndex -= 1;
+          html += renderMarkdownTable(headers, rows);
+          continue;
+        }
         if (/^\s*[-*]\s+/.test(line)) {
           if (!inList) { closeLists(); html += "<ul>"; inList = true; }
           html += `<li>${inlineMarkdown(line.replace(/^\s*[-*]\s+/, ""))}</li>`;
-          return;
+          continue;
         }
         const orderedMatch = line.match(/^\s*(\d+)\.\s+(.+)$/);
         if (orderedMatch) {
@@ -1993,19 +2365,47 @@ Rules:
           }
           lastOrderedNumber = currentOrderedNumber;
           html += `<li>${inlineMarkdown(orderedMatch[2])}</li>`;
-          return;
+          continue;
         }
         if (/^>\s?/.test(line)) {
           closeLists();
           html += `<blockquote>${inlineMarkdown(line.replace(/^>\s?/, ""))}</blockquote>`;
-          return;
+          continue;
         }
         closeLists();
         html += `<p>${inlineMarkdown(line)}</p>`;
-      });
+      }
       closeLists();
       if (inCode) html += `<pre><code>${escapeHtml(code.join("\n"))}</code></pre>`;
       return html;
+    }
+
+    function isMarkdownTableRow(line) {
+      const trimmed = String(line || "").trim();
+      return trimmed.includes("|") && splitMarkdownTableRow(trimmed).length >= 2;
+    }
+
+    function isMarkdownTableDelimiter(line) {
+      const cells = splitMarkdownTableRow(line);
+      return cells.length >= 2 && cells.every(cell => /^:?-{3,}:?$/.test(cell));
+    }
+
+    function splitMarkdownTableRow(line) {
+      return String(line || "")
+        .trim()
+        .replace(/^\|/, "")
+        .replace(/\|$/, "")
+        .split("|")
+        .map(cell => cell.trim());
+    }
+
+    function renderMarkdownTable(headers, rows) {
+      const headerHtml = headers.map(header => `<th>${inlineMarkdown(header)}</th>`).join("");
+      const bodyHtml = rows.map(row => {
+        const cells = headers.map((header, index) => `<td>${inlineMarkdown(row[index] || "")}</td>`).join("");
+        return `<tr>${cells}</tr>`;
+      }).join("");
+      return `<div class="markdown-table-wrap"><table><thead><tr>${headerHtml}</tr></thead><tbody>${bodyHtml}</tbody></table></div>`;
     }
 
     function normalizeFinalMarkdown(markdown) {
@@ -2101,7 +2501,10 @@ Rules:
       resetUsage();
       els.creditsInfo.textContent = "Credits: not checked";
     });
-    modelOverrideSelects().forEach(select => select.addEventListener("change", invalidatePipelineAndUsage));
+    modelOverrideSelects().forEach(select => select.addEventListener("change", () => {
+      saveSelectedModels();
+      invalidatePipelineAndUsage();
+    }));
     els.prompt.addEventListener("input", invalidatePipelineAndUsage);
     els.saveKeyBtn.addEventListener("click", saveApiKeyFromButton);
     els.clearKeyBtn.addEventListener("click", clearApiKey);
