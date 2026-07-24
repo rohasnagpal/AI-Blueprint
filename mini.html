@@ -662,6 +662,24 @@
     </header>
 
     <section class="mini-grid">
+      <div class="settings-card collapsed" id="howItWorksCard">
+        <button class="settings-card-header" type="button" data-accordion-target="howItWorksCard" aria-expanded="false">
+          <div>
+            <div class="settings-card-title">How It Works</div>
+            <div class="settings-card-subtitle">Each run uses four internal AI calls before showing the final reviewed output.</div>
+          </div>
+          <span class="accordion-icon" aria-hidden="true">⌄</span>
+        </button>
+        <div class="card-body">
+          <ul class="how-it-works-list">
+            <li><strong>Intake:</strong> Understands the request, classifies the task, identifies missing context, and plans the output structure.</li>
+            <li><strong>Document Analysis:</strong> Extracts relevant facts, clauses, risks, and warnings from uploaded documents without inventing content.</li>
+            <li><strong>Work Product:</strong> Generates the actual legal draft, review, summary, memo, or preparation material requested.</li>
+            <li><strong>QA Review:</strong> Checks the draft for hallucinations, unsupported claims, weak structure, and legal-risk flags before final output.</li>
+          </ul>
+        </div>
+      </div>
+
       <div class="settings-card collapsed" id="settingsCard">
         <button class="settings-card-header" type="button" data-accordion-target="settingsCard" aria-expanded="false">
           <div>
@@ -681,8 +699,9 @@
                 <div class="api-key-row">
                   <input class="input" id="apiKey" type="password" autocomplete="off" placeholder="sk-or-...">
                   <div class="api-key-actions">
-                    <button class="btn-secondary" type="button" id="saveKeyBtn">Save Key</button>
-                    <button class="danger-btn" type="button" id="clearKeyBtn">Clear Saved Key</button>
+                    <button class="btn-secondary" type="button" id="saveKeyBtn">Save</button>
+                    <button class="btn-secondary" type="button" id="showKeyBtn" aria-pressed="false">Show</button>
+                    <button class="danger-btn" type="button" id="clearKeyBtn">Clear</button>
                   </div>
                 </div>
                 <div class="hint">Your key is stored only in this browser. Do not use this on a shared device.</div>
@@ -816,24 +835,6 @@
         </div>
       </div>
 
-      <div class="settings-card collapsed" id="howItWorksCard">
-        <button class="settings-card-header" type="button" data-accordion-target="howItWorksCard" aria-expanded="false">
-          <div>
-            <div class="settings-card-title">How It Works</div>
-            <div class="settings-card-subtitle">Each run uses four internal AI calls before showing the final reviewed output.</div>
-          </div>
-          <span class="accordion-icon" aria-hidden="true">⌄</span>
-        </button>
-        <div class="card-body">
-          <ul class="how-it-works-list">
-            <li><strong>Intake:</strong> Understands the request, classifies the task, identifies missing context, and plans the output structure.</li>
-            <li><strong>Document Analysis:</strong> Extracts relevant facts, clauses, risks, and warnings from uploaded documents without inventing content.</li>
-            <li><strong>Work Product:</strong> Generates the actual legal draft, review, summary, memo, or preparation material requested.</li>
-            <li><strong>QA Review:</strong> Checks the draft for hallucinations, unsupported claims, weak structure, and legal-risk flags before final output.</li>
-          </ul>
-        </div>
-      </div>
-
       <div class="settings-card" id="fullVersionCard">
         <div class="settings-card-header">
           <div>
@@ -933,6 +934,7 @@
     const els = {
       apiKey: document.getElementById("apiKey"),
       saveKeyBtn: document.getElementById("saveKeyBtn"),
+      showKeyBtn: document.getElementById("showKeyBtn"),
       clearKeyBtn: document.getElementById("clearKeyBtn"),
       creditsBtn: document.getElementById("creditsBtn"),
       creditsInfo: document.getElementById("creditsInfo"),
@@ -1111,9 +1113,20 @@ Rules:
       els.apiKey.value = localStorage.getItem(API_KEY_STORAGE_KEY) || "";
     }
 
+    function setApiKeyVisible(visible) {
+      els.apiKey.type = visible ? "text" : "password";
+      els.showKeyBtn.textContent = visible ? "Hide" : "Show";
+      els.showKeyBtn.setAttribute("aria-pressed", String(visible));
+    }
+
+    function toggleApiKeyVisibility() {
+      setApiKeyVisible(els.apiKey.type === "password");
+    }
+
     function clearApiKey() {
       localStorage.removeItem(API_KEY_STORAGE_KEY);
       els.apiKey.value = "";
+      setApiKeyVisible(false);
       resetPipelineState();
       resetUsage();
       els.creditsInfo.textContent = "Credits: not checked";
@@ -1978,6 +1991,7 @@ Rules:
       els.clearAllBtn.disabled = running;
       els.exportHtmlBtn.disabled = running;
       els.saveKeyBtn.disabled = running;
+      els.showKeyBtn.disabled = running;
       els.clearKeyBtn.disabled = running;
       els.creditsBtn.disabled = running;
       els.refreshModelsBtn.disabled = running;
@@ -2507,6 +2521,7 @@ Rules:
     }));
     els.prompt.addEventListener("input", invalidatePipelineAndUsage);
     els.saveKeyBtn.addEventListener("click", saveApiKeyFromButton);
+    els.showKeyBtn.addEventListener("click", toggleApiKeyVisibility);
     els.clearKeyBtn.addEventListener("click", clearApiKey);
     els.creditsBtn.addEventListener("click", checkCredits);
     els.refreshModelsBtn.addEventListener("click", loadOpenRouterModels);
