@@ -8,4 +8,4 @@ groq==1.2.0
 httpx==0.28.1
 cryptography==48.0.1
 aiofiles==25.1.0
-pypdf==6.13.3
+pypdf==6.14.2
