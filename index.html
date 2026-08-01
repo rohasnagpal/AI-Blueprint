@@ -357,6 +357,23 @@
 
   <script>
     const STORAGE = { key: "aiBlueprintOpenRouterKey", blueprint: "aiBlueprintSavedBlueprint", model: "aiBlueprintDefaultModel" };
+    const sessionStorageFallback = new Map();
+    const storage = {
+      get(key) {
+        try { return localStorage.getItem(key) ?? sessionStorageFallback.get(key) ?? ""; }
+        catch { return sessionStorageFallback.get(key) ?? ""; }
+      },
+      set(key, value) {
+        sessionStorageFallback.set(key, value);
+        try { localStorage.setItem(key, value); return true; }
+        catch { return false; }
+      },
+      remove(key) {
+        sessionStorageFallback.delete(key);
+        try { localStorage.removeItem(key); }
+        catch { /* Local-file and privacy modes may block persistent storage. */ }
+      }
+    };
     const FALLBACK_MODELS = [
       { id: "google/gemini-2.5-flash-lite", name: "Gemini 2.5 Flash Lite" },
       { id: "google/gemini-2.5-flash", name: "Gemini 2.5 Flash" },
@@ -688,8 +705,9 @@ Rules: use stable, unique short names; dependsOn contains exact names of earlier
       abortController = new AbortController();
       const timer = setTimeout(() => abortController.abort(), 300000);
       try {
-        const response = await fetch("https://openrouter.ai/api/v1/chat/completions", { method:"POST", signal:abortController.signal,
-          headers:{ "Authorization":`Bearer ${key}`, "Content-Type":"application/json", "HTTP-Referer":location.href.startsWith("http") ? location.origin : "http://localhost", "X-OpenRouter-Title":"AI Blueprint" },
+        const headers = { "Authorization":`Bearer ${key}`, "Content-Type":"application/json", "X-OpenRouter-Title":"AI Blueprint" };
+        if (["http:","https:"].includes(location.protocol)) headers["HTTP-Referer"] = location.origin;
+        const response = await fetch("https://openrouter.ai/api/v1/chat/completions", { method:"POST", signal:abortController.signal, headers,
           body:JSON.stringify({ model:config.model, messages:[{role:"system",content:system},{role:"user",content:user}], temperature:clamp(config.temperature,.0,1), max_tokens:Math.round(config.maxTokens || 2500) }) });
         const raw = await response.text();
         if (!response.ok) throw new Error(readError(raw) || `${response.status} ${response.statusText}`);
@@ -737,7 +755,7 @@ Rules: use stable, unique short names; dependsOn contains exact names of earlier
 
     function saveBlueprint() {
       const data={ version:1, objective:els.objective.value, summary:els.blueprintSummary.textContent, agents:agents.map(({state,folded,...a})=>a), savedAt:new Date().toISOString() };
-      localStorage.setItem(STORAGE.blueprint,JSON.stringify(data)); els.saveState.textContent="Saved locally"; setStatus("Blueprint saved in this browser.","success");
+      const persisted=storage.set(STORAGE.blueprint,JSON.stringify(data)); els.saveState.textContent=persisted?"Saved locally":"Saved for this session"; setStatus(persisted?"Blueprint saved in this browser.":"This browser blocked permanent storage. Export the blueprint to keep it.",persisted?"success":"");
     }
     function exportBlueprint() { const data={version:1,objective:els.objective.value,summary:els.blueprintSummary.textContent,agents:agents.map(({state,folded,...a})=>a)}; const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}); const url=URL.createObjectURL(blob); const a=document.createElement("a"); a.href=url;a.download="ai-blueprint.json";a.click();URL.revokeObjectURL(url); }
     async function importBlueprint(file) { try { const data=JSON.parse(await file.text()); const staged=[];(data.agents||[]).forEach((a,i)=>staged.push(normalizeAgent(a,i,staged)));agents=staged;els.objective.value=data.objective||"";els.blueprintSummary.textContent=data.summary||"Imported blueprint";outputs={};renderAgents();renderTrace();renderOutputs();invalidate();setStatus("Blueprint imported. Review it before approval.","success"); } catch(err){setStatus(`Import failed: ${err.message}`,"error");} }
@@ -767,17 +785,17 @@ Rules: use stable, unique short names; dependsOn contains exact names of earlier
       catch { els.modelStatus.textContent="Using the built-in model list; live refresh was unavailable."; }
       renderModelSelects(); if(agents.length) renderAgents();
     }
-    function renderModelSelects() { const saved=localStorage.getItem(STORAGE.model); const current=els.defaultModel.value||saved||models[0]?.id; els.defaultModel.innerHTML=modelOptions(current); if([...els.defaultModel.options].some(o=>o.value===current))els.defaultModel.value=current; }
+    function renderModelSelects() { const saved=storage.get(STORAGE.model); const current=els.defaultModel.value||saved||models[0]?.id; els.defaultModel.innerHTML=modelOptions(current); if([...els.defaultModel.options].some(o=>o.value===current))els.defaultModel.value=current; }
 
     document.querySelectorAll("[data-accordion]").forEach(b=>b.addEventListener("click",()=>toggleOpen(b.dataset.accordion)));
     document.querySelectorAll("[data-step]").forEach(button=>button.addEventListener("click",()=>navigateJourney(button.dataset.step)));
     document.querySelectorAll("[data-example]").forEach(b=>b.addEventListener("click",()=>{els.objective.value=b.dataset.example;updateJourney();invalidate();}));
     els.objective.addEventListener("input",()=>{updateJourney();invalidate();});
-    els.apiKey.value=localStorage.getItem(STORAGE.key)||"";
-    els.apiKey.addEventListener("input",()=>localStorage.setItem(STORAGE.key,els.apiKey.value.trim()));
+    els.apiKey.value=storage.get(STORAGE.key);
+    els.apiKey.addEventListener("input",()=>storage.set(STORAGE.key,els.apiKey.value.trim()));
     $("showKeyBtn").addEventListener("click",()=>{els.apiKey.type=els.apiKey.type==="password"?"text":"password";$("showKeyBtn").textContent=els.apiKey.type==="password"?"Show":"Hide";});
-    $("clearKeyBtn").addEventListener("click",()=>{els.apiKey.value="";localStorage.removeItem(STORAGE.key);setStatus("API key removed from this browser.","success");});
-    els.defaultModel.addEventListener("change",()=>{localStorage.setItem(STORAGE.model,els.defaultModel.value);invalidate();});
+    $("clearKeyBtn").addEventListener("click",()=>{els.apiKey.value="";storage.remove(STORAGE.key);setStatus("API key removed from this browser.","success");});
+    els.defaultModel.addEventListener("change",()=>{storage.set(STORAGE.model,els.defaultModel.value);invalidate();});
     $("generateBtn").addEventListener("click",generateBlueprint); $("blankBtn").addEventListener("click",addAgent); $("addAgentBtn").addEventListener("click",addAgent);
     $("resetBtn").addEventListener("click",()=>{agents=[];outputs={};els.blueprintSummary.textContent="Generate a team or start with a blank agent.";renderAgents();renderTrace();renderOutputs();invalidate();setStatus("Agent team cleared.");});
     els.agentList.addEventListener("click",e=>{
@@ -804,9 +822,9 @@ Rules: use stable, unique short names; dependsOn contains exact names of earlier
     els.docList.addEventListener("click",e=>{const b=e.target.closest("[data-remove-doc]");if(b){documents.splice(Number(b.dataset.removeDoc),1);renderDocuments();invalidate();}});
 
     function restoreSavedBlueprint() {
-      const raw=localStorage.getItem(STORAGE.blueprint); if(!raw)return;
+      const raw=storage.get(STORAGE.blueprint); if(!raw)return;
       try { const data=JSON.parse(raw),staged=[];(data.agents||[]).forEach((a,i)=>staged.push(normalizeAgent(a,i,staged)));agents=staged;els.objective.value=data.objective||"";els.blueprintSummary.textContent=data.summary||"Saved blueprint";els.saveState.textContent="Saved locally"; }
-      catch { localStorage.removeItem(STORAGE.blueprint); }
+      catch { storage.remove(STORAGE.blueprint); }
     }
 
     restoreSavedBlueprint(); loadModels(); renderAgents(); renderTrace(); renderOutputs(); renderLessons(); updateJourney(); updateUsage(); updateRunControls();
