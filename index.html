@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="AI Blueprint is an interactive legal AI laboratory for designing, running, and understanding agent workflows.">
-  <title>AI Blueprint — Build legal AI agents</title>
+  <meta name="description" content="AI Blueprint helps lawyers and law students design, run, and review legal AI workflows.">
+  <title>AI Blueprint — Build legal AI workflows</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
   <style>
@@ -67,7 +67,7 @@
     .hero-note { padding: 16px 18px; background: rgba(255,255,255,.68); border: 1px solid var(--border); border-radius: var(--radius); backdrop-filter: blur(12px); }
     .hero-note strong { display: block; margin-bottom: 4px; }
     .hero-note span { color: var(--text-muted); font-size: 12px; }
-    .journey { position: sticky; top: 0; z-index: 20; display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; margin-bottom: 22px; padding: 12px 14px; background: rgba(245,244,239,.88); border: 1px solid rgba(232,229,223,.9); border-radius: 16px; backdrop-filter: blur(14px); box-shadow: var(--shadow-sm); }
+    .journey { position: sticky; top: 0; z-index: 20; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin-bottom: 22px; padding: 12px 14px; background: rgba(245,244,239,.88); border: 1px solid rgba(232,229,223,.9); border-radius: 16px; backdrop-filter: blur(14px); box-shadow: var(--shadow-sm); }
     .journey-step { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 7px 6px; color: var(--text-subtle); background: transparent; border: 0; border-radius: 9px; cursor: pointer; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; transition: var(--transition); }
     .journey-step:hover { color: var(--accent-dark); background: var(--accent-soft); transform: translateY(-1px); }
     .journey-step:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -188,11 +188,6 @@
     .markdown p, .markdown ul, .markdown ol { margin: 0 0 .85em; }
     .markdown ul, .markdown ol { padding-left: 1.4em; }
     .markdown code { padding: 2px 5px; background: #f0ede6; border-radius: 5px; }
-    .learn-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 11px; }
-    .lesson { padding: 15px; background: #f8f6f0; border: 1px solid var(--border); border-radius: 11px; }
-    .lesson-icon { display: grid; place-items: center; width: 30px; height: 30px; margin-bottom: 10px; color: var(--accent-dark); background: var(--accent-soft); border-radius: 9px; }
-    .lesson strong { display: block; margin-bottom: 4px; }
-    .lesson p { margin: 0; color: var(--text-muted); font-size: 12px; }
     .status { display: none; padding: 12px 14px; color: var(--warning); background: var(--warning-soft); border: 1px solid #f3cf8a; border-left: 4px solid var(--accent); border-radius: var(--radius-sm); font-weight: 600; }
     .status.active { display: block; }
     .status.success { color: var(--success); background: var(--success-soft); border-color: #bbf7d0; }
@@ -207,8 +202,9 @@
       .shell { padding: 20px 14px 44px; }
       .topbar, .hero, .button-row, .approval { align-items: stretch; flex-direction: column; }
       .hero { grid-template-columns: 1fr; gap: 18px; }
-      .journey-step span { display: none; }
-      .settings-grid, .run-dashboard, .learn-grid { grid-template-columns: 1fr; }
+      .journey { padding: 9px 5px; }
+      .journey-step { gap: 5px; font-size: 9px; }
+      .settings-grid, .run-dashboard { grid-template-columns: 1fr; }
       .agent-grid, .agent-settings { grid-template-columns: 1fr; }
       .agent-editor { padding-left: 15px; }
       .key-row { grid-template-columns: 1fr; }
@@ -225,84 +221,68 @@
       <div class="brand"><span class="brand-mark">AI</span><span>AI Blueprint</span></div>
       <div class="top-actions">
         <span class="pill" id="saveState">Not saved</span>
-        <button class="btn btn-secondary" id="saveBtn" type="button">Save blueprint</button>
-        <button class="btn btn-secondary" id="exportBtn" type="button">Export</button>
-        <button class="btn btn-secondary" id="importBtn" type="button">Import</button>
+        <button class="btn btn-secondary" id="saveBtn" type="button">Save work</button>
+        <button class="btn btn-secondary" id="exportBtn" type="button">Export file</button>
+        <button class="btn btn-secondary" id="importBtn" type="button">Import file</button>
         <input class="file-input" id="importFile" type="file" accept="application/json,.json">
       </div>
     </nav>
 
     <header class="hero">
       <div>
-        <div class="eyebrow">Interactive legal AI laboratory</div>
-        <h1>Don’t just use AI.<br><em>Blueprint it.</em></h1>
-        <p>Describe a legal objective, assemble a team of specialised AI agents, tune how they think, and watch the workflow unfold. Every run is a lesson in how legal AI actually works.</p>
+        <div class="eyebrow">Legal AI workflow builder</div>
+        <h1>Turn a legal task into<br><em>a reviewable AI workflow.</em></h1>
+        <p>Set out the legal work, build a specialised AI team, review each team member’s instructions and model settings, then run the workflow and examine every draft output.</p>
       </div>
       <aside class="hero-note">
-        <strong>Built to teach, not to replace judgment.</strong>
-        <span>Use synthetic or non-confidential material. Review every output before relying on it.</span>
+        <strong>For lawyers and law students.</strong>
+        <span>Use synthetic or non-confidential material. Treat every output as draft work requiring professional verification.</span>
       </aside>
     </header>
 
-    <nav class="journey" aria-label="Blueprint sections">
-      <button class="journey-step active" type="button" data-step="objective"><span>1 · Objective</span></button>
-      <button class="journey-step" type="button" data-step="blueprint"><span>2 · Blueprint</span></button>
-      <button class="journey-step" type="button" data-step="configure"><span>3 · Configure</span></button>
-      <button class="journey-step" type="button" data-step="run"><span>4 · Run</span></button>
-      <button class="journey-step" type="button" data-step="learn"><span>5 · Learn</span></button>
+    <nav class="journey" aria-label="Workflow sections">
+      <button class="journey-step active" type="button" data-step="objective"><span>1 · Define task</span></button>
+      <button class="journey-step" type="button" data-step="team"><span>2 · Build team</span></button>
+      <button class="journey-step" type="button" data-step="run"><span>3 · Run &amp; review</span></button>
     </nav>
 
     <section class="stack">
-      <div class="card collapsed" id="howCard">
-        <button class="card-head" type="button" data-accordion="howCard" aria-expanded="false">
-          <div><div class="card-kicker">Start here</div><div class="card-title">What is an AI agent?</div><div class="card-subtitle">A plain-language guide to what you are about to build.</div></div>
-          <span class="chevron">⌄</span>
-        </button>
-        <div class="card-body">
-          <div class="learn-grid">
-            <div class="lesson"><span class="lesson-icon">01</span><strong>A role, not a person</strong><p>An agent is a model call with a job, instructions, selected context, settings, tools, and an expected output.</p></div>
-            <div class="lesson"><span class="lesson-icon">02</span><strong>Handoffs matter</strong><p>Agents become a workflow when one agent’s output is intentionally passed to another.</p></div>
-            <div class="lesson"><span class="lesson-icon">03</span><strong>More is not always better</strong><p>A small, focused team usually beats a large team with overlapping roles and excessive context.</p></div>
-          </div>
-        </div>
-      </div>
-
       <div class="card collapsed" id="settingsCard">
         <button class="card-head" type="button" data-accordion="settingsCard" aria-expanded="false">
-          <div><div class="card-kicker">Connection</div><div class="card-title">Provider & defaults</div><div class="card-subtitle">Your key remains in this browser. Each agent may override the default model.</div></div>
+          <div><div class="card-kicker">AI access</div><div class="card-title">OpenRouter key and model</div><div class="card-subtitle">Add the key used for live AI work and choose the model that will design the team.</div></div>
           <span class="chevron">⌄</span>
         </button>
         <div class="card-body">
           <div class="settings-grid">
             <div class="subpanel">
-              <label for="apiKey">OpenRouter API key</label>
+              <label for="apiKey">OpenRouter access key</label>
               <div class="key-row"><input class="input" id="apiKey" type="password" autocomplete="off" placeholder="sk-or-..."><div class="actions"><button class="btn btn-secondary" id="showKeyBtn" type="button">Show</button><button class="btn btn-secondary btn-danger" id="clearKeyBtn" type="button">Clear</button></div></div>
-              <div class="hint">Used directly from your browser. <a href="https://openrouter.ai/" target="_blank" rel="noopener noreferrer">Get an OpenRouter key ↗</a></div>
+              <div class="hint">The key is used only when you ask AI Blueprint to generate or run work. <a href="https://openrouter.ai/" target="_blank" rel="noopener noreferrer">Get an OpenRouter key ↗</a></div>
             </div>
             <div class="subpanel">
-              <label for="defaultModel">Default / architect model</label>
+              <label for="defaultModel">Model used to design the team</label>
               <select class="select" id="defaultModel"></select>
               <div class="hint" id="modelStatus">Loading available models…</div>
             </div>
           </div>
-          <div class="privacy">Uploaded documents are sent to the selected model providers only when you run an agent. API keys and saved blueprints stay in local browser storage.</div>
+          <div class="privacy">Source documents are sent to the selected AI model only when you run the team. Your key and saved work remain in this browser when browser storage is available.</div>
         </div>
       </div>
 
       <div class="card collapsed" id="documentsCard">
         <button class="card-head" type="button" data-accordion="documentsCard" aria-expanded="false">
-          <div><div class="card-kicker">Optional context</div><div class="card-title">Documents</div><div class="card-subtitle">Add source material for the team. TXT, MD, HTML, PDF and DOCX are supported.</div></div>
+          <div><div class="card-kicker">Source materials</div><div class="card-title">Add matter documents</div><div class="card-subtitle">Provide the materials the team may use. TXT, MD, HTML, PDF and DOCX are supported.</div></div>
           <span class="chevron">⌄</span>
         </button>
         <div class="card-body">
-          <label class="upload-zone" id="uploadZone" for="docUpload"><strong>Drop documents into the evidence room</strong><span>or click to browse · keep confidential client material out of teaching exercises</span></label>
+          <label class="upload-zone" id="uploadZone" for="docUpload"><strong>Add documents for review</strong><span>drop files here or click to browse · do not use confidential client material in teaching exercises</span></label>
           <input class="file-input" id="docUpload" type="file" multiple accept=".txt,.md,.html,.htm,.pdf,.docx,text/plain,text/markdown,text/html,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
           <div class="doc-list" id="docList"></div>
         </div>
       </div>
 
       <div class="card" id="objectiveCard">
-        <div class="card-head"><div><div class="card-kicker">Step 1 · Objective</div><div class="card-title">What are you trying to accomplish?</div><div class="card-subtitle">Describe the outcome, not the agents. The architect will propose the team.</div></div><span class="pill">Plain English</span></div>
+        <div class="card-head"><div><div class="card-kicker">Step 1 · Define the task</div><div class="card-title">What legal work needs to be done?</div><div class="card-subtitle">State the matter, party perspective, legal questions and required deliverable. Add the jurisdiction or date range where relevant.</div></div><span class="pill">Legal task</span></div>
         <div class="card-body">
           <textarea class="textarea objective-input" id="objective" placeholder="Example: I need to prepare for litigation involving a disputed software implementation agreement. Build a chronology, identify evidentiary gaps, analyse the competing claims, and produce a preparation brief."></textarea>
           <div class="example-row" aria-label="Example objectives">
@@ -311,48 +291,44 @@
             <button class="example-chip" type="button" data-example="Conduct legal due diligence for an acquisition. Organise findings by risk, identify missing documents, and prepare an executive issues report.">Legal due diligence</button>
             <button class="example-chip" type="button" data-example="Research a legal issue, separate verified authorities from unverified propositions, test both sides of the argument, and prepare a concise research memorandum.">Legal research</button>
           </div>
-          <div class="button-row"><div class="hint">No key yet? You can still generate a representative teaching blueprint locally.</div><div class="actions"><button class="btn btn-secondary" id="blankBtn" type="button">Start blank</button><button class="btn btn-primary" id="generateBtn" type="button">✦ Generate agent team</button></div></div>
+          <div class="button-row"><div class="hint">No access key yet? You can still create and edit a sample legal AI team on this device.</div><div class="actions"><button class="btn btn-secondary" id="blankBtn" type="button">Build manually</button><button class="btn btn-primary" id="generateBtn" type="button">✦ Create AI team</button></div></div>
         </div>
       </div>
 
       <div class="status" id="status" aria-live="polite"></div>
 
       <div class="card" id="blueprintCard">
-        <div class="card-head"><div><div class="card-kicker">Steps 2 & 3 · Blueprint + Configure</div><div class="card-title">Your agent team</div><div class="card-subtitle">Open any agent to inspect its role, prompt, model, creativity, output limit and handoffs.</div></div><span class="pill" id="agentCount">0 agents</span></div>
+        <div class="card-head"><div><div class="card-kicker">Step 2 · Build and configure</div><div class="card-title">Review the legal AI team</div><div class="card-subtitle">Open each team member to edit its responsibility, instructions, AI model, response variation, length and use of earlier work.</div></div><span class="pill" id="agentCount">0 team members</span></div>
         <div class="card-body">
-          <div class="blueprint-toolbar"><div class="blueprint-summary" id="blueprintSummary">Generate a team or start with a blank agent.</div><div class="actions"><button class="btn btn-secondary" id="addAgentBtn" type="button">+ Add agent</button><button class="btn btn-secondary" id="resetBtn" type="button">Reset team</button></div></div>
-          <div class="agent-list" id="agentList"><div class="empty-state"><div class="empty-orbit"></div><strong>No agents yet</strong><div>Describe an objective and let the architect propose a team.</div></div></div>
-          <div class="approval" id="approvalBox"><div class="approval-copy"><strong>Human checkpoint</strong><span>Review the team and settings before any documents are sent.</span></div><button class="btn btn-primary" id="approveBtn" type="button" disabled>Approve blueprint</button></div>
+          <div class="blueprint-toolbar"><div class="blueprint-summary" id="blueprintSummary">Create a team or add the first team member manually.</div><div class="actions"><button class="btn btn-secondary" id="addAgentBtn" type="button">+ Add team member</button><button class="btn btn-secondary" id="resetBtn" type="button">Clear team</button></div></div>
+          <div class="agent-list" id="agentList"><div class="empty-state"><div class="empty-orbit"></div><strong>No team members yet</strong><div>Define the legal task and let AI Blueprint propose a team.</div></div></div>
+          <div class="approval" id="approvalBox"><div class="approval-copy"><strong>Review before running</strong><span>Confirm the responsibilities, instructions and models. No source material is sent until you run the team.</span></div><button class="btn btn-primary" id="approveBtn" type="button" disabled>Approve team</button></div>
         </div>
       </div>
 
       <div class="card" id="runCard">
-        <div class="card-head"><div><div class="card-kicker">Step 4 · Run</div><div class="card-title">Watch the workflow think</div><div class="card-subtitle">See each handoff, output and usage record instead of hiding the orchestration.</div></div><span class="pill" id="usagePill">0 calls · 0 tokens</span></div>
+        <div class="card-head"><div><div class="card-kicker">Step 3 · Run and review</div><div class="card-title">Run the team and examine its work</div><div class="card-subtitle">Follow each assignment and handoff, then verify the draft work against the source material and applicable law.</div></div><span class="pill" id="usagePill">0 calls · 0 tokens</span></div>
         <div class="card-body">
           <div class="button-row" style="margin-top:0">
-            <div class="hint" id="runHint">Approve a blueprint to unlock the run.</div>
+            <div class="hint" id="runHint">Approve the team to begin.</div>
             <div class="actions" aria-label="Run controls">
               <button class="btn btn-secondary hidden" id="pauseBtn" type="button">Ⅱ Pause</button>
               <button class="btn btn-stop hidden" id="stopBtn" type="button">■ Stop</button>
               <button class="btn btn-cancel hidden" id="cancelBtn" type="button">× Cancel run</button>
-              <button class="btn btn-primary" id="runBtn" type="button" disabled>Run approved team →</button>
+              <button class="btn btn-primary" id="runBtn" type="button" disabled>Run team →</button>
             </div>
           </div>
           <div class="progress-shell"><div class="progress-bar" id="progressBar"></div></div>
           <div class="run-dashboard">
-            <div class="trace" id="trace"><div class="empty-state">Your run trace will appear here.</div></div>
-            <div class="run-output"><div class="output-tabs" id="outputTabs"></div><div class="markdown" id="output"><div class="empty-state">Agent outputs will appear here as the workflow progresses.</div></div></div>
+            <div class="trace" id="trace"><div class="empty-state">Team progress will appear here.</div></div>
+            <div class="run-output"><div class="output-tabs" id="outputTabs"></div><div class="markdown" id="output"><div class="empty-state">Draft outputs will appear here as the work progresses.</div></div></div>
           </div>
         </div>
       </div>
 
-      <div class="card" id="learnCard">
-        <div class="card-head"><div><div class="card-kicker">Step 5 · Learn</div><div class="card-title">What this blueprint teaches</div><div class="card-subtitle">Design feedback updates as you configure and run your team.</div></div><span class="pill">Reflection</span></div>
-        <div class="card-body"><div class="learn-grid" id="lessons"></div></div>
-      </div>
     </section>
 
-    <footer><span>AI Blueprint · Built in 🇮🇳 India for the world by Rohas Nagpal.</span><span>Educational tool · AI outputs can be wrong · Verify before use</span></footer>
+    <footer><span>AI Blueprint · Built in 🇮🇳 India for the world by Rohas Nagpal.</span><span>For lawyers and law students · Treat AI output as unverified draft work</span></footer>
   </main>
 
   <script>
@@ -404,7 +380,7 @@ Rules: use stable, unique short names; dependsOn contains exact names of earlier
       apiKey: $("apiKey"), defaultModel: $("defaultModel"), modelStatus: $("modelStatus"), objective: $("objective"),
       agentList: $("agentList"), agentCount: $("agentCount"), blueprintSummary: $("blueprintSummary"), approvalBox: $("approvalBox"), approveBtn: $("approveBtn"),
       status: $("status"), runBtn: $("runBtn"), pauseBtn: $("pauseBtn"), stopBtn: $("stopBtn"), cancelBtn: $("cancelBtn"), runHint: $("runHint"), progressBar: $("progressBar"),
-      trace: $("trace"), outputTabs: $("outputTabs"), output: $("output"), lessons: $("lessons"), usagePill: $("usagePill"),
+      trace: $("trace"), outputTabs: $("outputTabs"), output: $("output"), usagePill: $("usagePill"),
       uploadZone: $("uploadZone"), docUpload: $("docUpload"), docList: $("docList"), saveState: $("saveState")
     };
 
@@ -412,14 +388,14 @@ Rules: use stable, unique short names; dependsOn contains exact names of earlier
     function clamp(value, min, max) { return Math.min(max, Math.max(min, Number(value) || 0)); }
     function escapeHtml(value) { return String(value ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/\"/g,"&quot;").replace(/'/g,"&#39;"); }
     function setStatus(message, type = "") { els.status.textContent = message; els.status.className = `status${message ? " active" : ""}${type ? ` ${type}` : ""}`; }
-    function invalidate() { approved = false; els.approvalBox.classList.remove("approved"); els.approveBtn.textContent = "Approve blueprint"; els.runBtn.disabled = true; if (!["running","paused"].includes(runState)) els.runHint.textContent = "Approve a blueprint to unlock the run."; updateJourney(); renderLessons(); els.saveState.textContent = "Unsaved changes"; }
+    function invalidate() { approved = false; els.approvalBox.classList.remove("approved"); els.approveBtn.textContent = "Approve team"; els.runBtn.disabled = true; if (!["running","paused"].includes(runState)) els.runHint.textContent = "Approve the team to begin."; updateJourney(); els.saveState.textContent = "Unsaved changes"; }
     function selectedDefaultModel() { return els.defaultModel.value || models[0]?.id || FALLBACK_MODELS[0].id; }
     function modelOptions(selected) { return models.map(model => `<option value="${escapeHtml(model.id)}"${model.id === selected ? " selected" : ""}>${escapeHtml(model.name || model.id)} · ${escapeHtml(model.id.split("/")[0])}</option>`).join(""); }
 
     function normalizeAgent(raw, index, nameMap = []) {
-      const name = String(raw?.name || `Agent ${index + 1}`).trim().slice(0, 60);
+      const name = String(raw?.name || `Team member ${index + 1}`).trim().slice(0, 60);
       return {
-        id: raw?.id || uid(), name, role: String(raw?.role || "Legal AI agent").slice(0, 80),
+        id: raw?.id || uid(), name, role: String(raw?.role || "Legal AI team member").slice(0, 80),
         purpose: String(raw?.purpose || "Perform a focused part of the legal workflow.").slice(0, 260),
         instructions: String(raw?.instructions || "Complete the assigned task. Separate facts from inference, flag uncertainty, and do not invent legal citations.").slice(0, 5000),
         model: raw?.model || selectedDefaultModel(), temperature: clamp(raw?.temperature ?? .2, 0, 1),
@@ -472,13 +448,13 @@ Rules: use stable, unique short names; dependsOn contains exact names of earlier
         made.push(normalizeAgent({ name:s[0], role:s[1], purpose:s[2], temperature:s[3], maxTokens:s[4], outputFormat:s[5], dependsOn:prior,
           instructions:`You are the ${s[0]} in an educational legal-AI workflow. ${s[2]} Work only from the objective, supplied documents, and named upstream outputs. Distinguish source facts, allegations, assumptions, inferences, and legal propositions. Do not invent authorities, quotations, dates, clause numbers, or evidence. Mark uncertainty and missing information clearly. Produce a ${s[5]} for professional review.` }, i));
       });
-      return { summary: `A focused ${made.length}-agent workflow with evidence handling, analysis, challenge and human-reviewable synthesis.`, agents: made };
+      return { summary: `A focused ${made.length}-member legal AI team covering source review, analysis, challenge and a final work product for professional review.`, agents: made };
     }
 
     async function generateBlueprint() {
       const objective = els.objective.value.trim();
-      if (!objective) return setStatus("Describe a legal objective first.", "error");
-      setStatus("The architect is designing a focused agent team…");
+      if (!objective) return setStatus("Define the legal task first.", "error");
+      setStatus("AI Blueprint is preparing a focused legal AI team…");
       $("generateBtn").disabled = true;
       try {
         const key = els.apiKey.value.trim();
@@ -489,7 +465,7 @@ Rules: use stable, unique short names; dependsOn contains exact names of earlier
           const parsed = parseJson(result.content);
           const staged = [];
           (parsed.agents || []).slice(0,8).forEach((raw, i) => staged.push(normalizeAgent(raw, i, staged)));
-          blueprint = { summary: parsed.summary || "AI-generated legal agent team.", agents: staged };
+          blueprint = { summary: parsed.summary || "AI-generated legal team for the defined task.", agents: staged };
         } else {
           blueprint = localBlueprint(objective);
         }
@@ -497,21 +473,21 @@ Rules: use stable, unique short names; dependsOn contains exact names of earlier
         outputs = {}; approved = false;
         els.blueprintSummary.textContent = blueprint.summary;
         renderAgents(); renderTrace(); renderOutputs(); invalidate();
-        setStatus(key ? "Agent team generated. Inspect and edit every role before approval." : "Teaching blueprint generated locally. Add an API key before running the team.", "success");
+        setStatus(key ? "Team created. Review every responsibility and instruction before approval." : "Sample team created on this device. Add an OpenRouter key before running it.", "success");
         $("blueprintCard").scrollIntoView({ behavior:"smooth", block:"start" });
       } catch (err) { setStatus(`Could not generate the team: ${err.message}`, "error"); }
       finally { $("generateBtn").disabled = false; }
     }
 
     function addAgent() {
-      agents.push(normalizeAgent({ name:`Agent ${agents.length + 1}`, role:"Custom legal AI agent", purpose:"Define the distinct purpose of this agent.", model:selectedDefaultModel(), dependsOn:agents.length ? [agents[agents.length-1].id] : [] }, agents.length));
+      agents.push(normalizeAgent({ name:`Team member ${agents.length + 1}`, role:"Legal AI team member", purpose:"Define this team member’s distinct responsibility.", model:selectedDefaultModel(), dependsOn:agents.length ? [agents[agents.length-1].id] : [] }, agents.length));
       agents[agents.length-1].folded = false; renderAgents(); renderTrace(); invalidate();
     }
 
     function renderAgents() {
-      els.agentCount.textContent = `${agents.length} agent${agents.length === 1 ? "" : "s"}`;
+      els.agentCount.textContent = `${agents.length} team member${agents.length === 1 ? "" : "s"}`;
       els.approveBtn.disabled = agents.length === 0;
-      if (!agents.length) { els.agentList.innerHTML = '<div class="empty-state"><div class="empty-orbit"></div><strong>No agents yet</strong><div>Describe an objective and let the architect propose a team.</div></div>'; renderLessons(); return; }
+      if (!agents.length) { els.agentList.innerHTML = '<div class="empty-state"><div class="empty-orbit"></div><strong>No team members yet</strong><div>Define the legal task and let AI Blueprint propose a team.</div></div>'; return; }
       els.agentList.innerHTML = agents.map((agent, index) => {
         const previous = agents.slice(0,index);
         return `<article class="agent-card ${agent.folded ? "folded" : ""} ${agent.state}" data-agent="${agent.id}">
@@ -519,9 +495,9 @@ Rules: use stable, unique short names; dependsOn contains exact names of earlier
             <span class="agent-index">${String(index+1).padStart(2,"0")}</span>
             <div><div class="agent-name">${escapeHtml(agent.name)}</div><div class="agent-purpose">${escapeHtml(agent.purpose)}</div></div>
             <div class="agent-tools">
-              <button class="btn btn-ghost" type="button" data-move="up" data-id="${agent.id}" aria-label="Move agent up">↑</button>
-              <button class="btn btn-ghost" type="button" data-move="down" data-id="${agent.id}" aria-label="Move agent down">↓</button>
-              <button class="btn btn-ghost btn-danger" type="button" data-remove="${agent.id}" aria-label="Remove agent">×</button>
+              <button class="btn btn-ghost" type="button" data-move="up" data-id="${agent.id}" aria-label="Move team member up">↑</button>
+              <button class="btn btn-ghost" type="button" data-move="down" data-id="${agent.id}" aria-label="Move team member down">↓</button>
+              <button class="btn btn-ghost btn-danger" type="button" data-remove="${agent.id}" aria-label="Remove team member">×</button>
             </div>
           </div>
           <div class="agent-editor">
@@ -529,23 +505,23 @@ Rules: use stable, unique short names; dependsOn contains exact names of earlier
               <div class="field"><label>Name</label><input class="input" data-field="name" value="${escapeHtml(agent.name)}"></div>
               <div class="field"><label>Role</label><input class="input" data-field="role" value="${escapeHtml(agent.role)}"></div>
             </div>
-            <div class="field"><label>Why this agent exists</label><input class="input" data-field="purpose" value="${escapeHtml(agent.purpose)}"></div>
-            <div class="field"><label>Agent instructions</label><textarea class="textarea" data-field="instructions">${escapeHtml(agent.instructions)}</textarea></div>
+            <div class="field"><label>Assigned responsibility</label><input class="input" data-field="purpose" value="${escapeHtml(agent.purpose)}"></div>
+            <div class="field"><label>Instructions for this team member</label><textarea class="textarea" data-field="instructions">${escapeHtml(agent.instructions)}</textarea></div>
             <div class="agent-settings">
-              <div class="field"><label>Model</label><select class="select" data-field="model">${modelOptions(agent.model)}</select></div>
-              <div class="field"><label>Temperature <span title="Lower is more controlled; higher is more exploratory.">ⓘ</span></label><div class="range-row"><input type="range" min="0" max="1" step="0.05" data-field="temperature" value="${agent.temperature}"><output>${agent.temperature.toFixed(2)}</output></div></div>
-              <div class="field"><label>Max output tokens</label><input class="input" type="number" min="300" max="12000" step="100" data-field="maxTokens" value="${agent.maxTokens}"></div>
+              <div class="field"><label>AI model</label><select class="select" data-field="model">${modelOptions(agent.model)}</select></div>
+              <div class="field"><label>Response variation <span title="Lower values are more controlled; higher values allow broader exploration. This setting is also called temperature.">ⓘ</span></label><div class="range-row"><input type="range" min="0" max="1" step="0.05" data-field="temperature" value="${agent.temperature}"><output>${agent.temperature.toFixed(2)}</output></div></div>
+              <div class="field"><label>Maximum response length</label><input class="input" type="number" min="300" max="12000" step="100" data-field="maxTokens" value="${agent.maxTokens}"></div>
               <div class="field"><label>Output format</label><input class="input" data-field="outputFormat" value="${escapeHtml(agent.outputFormat)}"></div>
             </div>
-            <div class="field"><label>Receives output from</label><div class="dependency-list">${previous.length ? previous.map(p => `<button class="dependency ${agent.dependsOn.includes(p.id) ? "selected" : ""}" type="button" data-dependency="${p.id}">${escapeHtml(p.name)}</button>`).join("") : '<span class="hint">First agent receives only the objective and documents.</span>'}</div></div>
+            <div class="field"><label>Uses work from</label><div class="dependency-list">${previous.length ? previous.map(p => `<button class="dependency ${agent.dependsOn.includes(p.id) ? "selected" : ""}" type="button" data-dependency="${p.id}">${escapeHtml(p.name)}</button>`).join("") : '<span class="hint">The first team member receives only the legal task and source documents.</span>'}</div></div>
           </div>
         </article>`;
       }).join("");
-      renderLessons(); updateJourney();
+      updateJourney();
     }
 
     function renderTrace() {
-      if (!agents.length) { els.trace.innerHTML = '<div class="empty-state">Your run trace will appear here.</div>'; return; }
+      if (!agents.length) { els.trace.innerHTML = '<div class="empty-state">Team progress will appear here.</div>'; return; }
       els.trace.innerHTML = agents.map(agent => {
         const icon = agent.state === "complete" ? "✓" : agent.state === "failed" ? "!" : agent.state === "paused" ? "Ⅱ" : agent.state === "stopped" ? "■" : "";
         const label = agent.state === "running" ? "Working…" : agent.state === "complete" ? "Complete" : agent.state === "failed" ? "Needs attention" : agent.state === "paused" ? "Paused · restarts on resume" : agent.state === "stopped" ? "Stopped" : "Waiting";
@@ -555,53 +531,37 @@ Rules: use stable, unique short names; dependsOn contains exact names of earlier
 
     function renderOutputs() {
       const completed = agents.filter(a => outputs[a.id]);
-      if (!completed.length) { els.outputTabs.innerHTML = ""; els.output.innerHTML = '<div class="empty-state">Agent outputs will appear here as the workflow progresses.</div>'; return; }
+      if (!completed.length) { els.outputTabs.innerHTML = ""; els.output.innerHTML = '<div class="empty-state">Draft outputs will appear here as the work progresses.</div>'; return; }
       if (!activeOutputId || !outputs[activeOutputId]) activeOutputId = completed[completed.length-1].id;
       els.outputTabs.innerHTML = completed.map(a => `<button class="output-tab ${a.id === activeOutputId ? "active" : ""}" type="button" data-output="${a.id}">${escapeHtml(a.name)}</button>`).join("");
       els.output.innerHTML = renderMarkdown(outputs[activeOutputId] || "");
     }
 
-    function renderLessons() {
-      const low = agents.filter(a => a.temperature <= .2).length;
-      const exploratory = agents.filter(a => a.temperature >= .4).length;
-      const connected = agents.filter((a,i) => i === 0 || a.dependsOn.length).length;
-      const lessons = agents.length ? [
-        ["◉","Control vs creativity",`${low} agent${low===1?"":"s"} use controlled temperatures; ${exploratory} use exploratory settings. Extraction usually benefits from control, while challenge work can tolerate variety.`],
-        ["↳","Context architecture",`${connected} of ${agents.length} agents have an explicit input path. Deliberate handoffs reduce irrelevant context and make the workflow easier to audit.`],
-        ["◇","Team shape",`${agents.length} agents is ${agents.length <= 6 ? "a focused teaching workflow" : "a large team—check for overlapping roles"}. Distinct responsibilities matter more than agent count.`]
-      ] : [
-        ["◉","Temperature","You will see how low settings support extraction and higher settings encourage broader strategic exploration."],
-        ["↳","Handoffs","Dependencies determine which prior outputs each agent receives. This is the workflow’s context architecture."],
-        ["◇","Evaluation","Inspect intermediate outputs to see where errors enter the pipeline instead of judging only the final answer."]
-      ];
-      els.lessons.innerHTML = lessons.map(l => `<div class="lesson"><span class="lesson-icon">${l[0]}</span><strong>${l[1]}</strong><p>${l[2]}</p></div>`).join("");
-    }
-
     function approveBlueprint() {
       if (!agents.length) return;
       const invalid = agents.find(a => !a.name.trim() || !a.instructions.trim() || !a.model);
-      if (invalid) return setStatus(`Complete the name, instructions and model for ${invalid.name || "every agent"}.`, "error");
+      if (invalid) return setStatus(`Complete the name, instructions and model for ${invalid.name || "every team member"}.`, "error");
       approved = !approved;
       els.approvalBox.classList.toggle("approved", approved);
-      els.approveBtn.textContent = approved ? "✓ Blueprint approved" : "Approve blueprint";
+      els.approveBtn.textContent = approved ? "✓ Team approved" : "Approve team";
       els.runBtn.disabled = !approved;
-      els.runHint.textContent = approved ? `${agents.length} agents approved. Estimated API calls: ${agents.length}.` : "Approve a blueprint to unlock the run.";
-      setStatus(approved ? "Blueprint approved. The team is ready to run." : "Approval withdrawn. You can continue editing.", approved ? "success" : "");
+      els.runHint.textContent = approved ? `${agents.length} team member${agents.length === 1 ? "" : "s"} approved. Estimated AI calls: ${agents.length}.` : "Approve the team to begin.";
+      setStatus(approved ? "Team approved and ready to run." : "Approval withdrawn. You can continue editing the team.", approved ? "success" : "");
       updateJourney();
     }
 
     async function runTeam(resume = false) {
       if (!approved || running) return;
       const key = els.apiKey.value.trim();
-      if (!key) { toggleOpen("settingsCard", true); return setStatus("Add an OpenRouter API key before running the team.", "error"); }
-      if (!els.objective.value.trim()) return setStatus("The workflow needs a legal objective.", "error");
+      if (!key) { toggleOpen("settingsCard", true); return setStatus("Add an OpenRouter access key before running the team.", "error"); }
+      if (!els.objective.value.trim()) return setStatus("Define the legal task before running the team.", "error");
       if (!resume) {
         outputs = {}; activeOutputId = ""; usage = { calls:0,prompt:0,completion:0,total:0 }; nextAgentIndex = 0;
         agents.forEach(a => a.state = "waiting");
         els.progressBar.style.width = "0%";
       } else if (runState !== "paused") return;
       running = true; runState = "running"; runControlAction = "";
-      updateRunControls(); setStatus(resume ? `Resuming from ${agents[nextAgentIndex]?.name || "the interrupted agent"}…` : "Run started. Follow each agent in the trace."); renderTrace(); renderOutputs(); updateUsage();
+      updateRunControls(); setStatus(resume ? `Resuming from ${agents[nextAgentIndex]?.name || "the interrupted team member"}…` : "Run started. Follow each team member’s progress and review the draft outputs."); renderTrace(); renderOutputs(); updateUsage();
       try {
         const docContext = buildDocumentContext();
         for (let i=nextAgentIndex; i<agents.length; i++) {
@@ -617,26 +577,26 @@ Rules: use stable, unique short names; dependsOn contains exact names of earlier
           addUsage(result.usage); renderTrace(); renderOutputs(); renderAgents();
           els.progressBar.style.width = `${Math.round(((i+1) / agents.length) * 100)}%`;
         }
-        runState = "complete"; els.runHint.textContent = "All agents completed. Start a new run or inspect each output."; setStatus("Run complete. Inspect each handoff, then review the learning notes.", "success"); updateJourney();
+        runState = "complete"; els.runHint.textContent = "All team members completed their work. Review and verify every draft output."; setStatus("Run complete. Review each handoff and verify the work against the source material and applicable law.", "success"); updateJourney();
       } catch (err) {
         const current = agents.find(a => a.state === "running"); if (current) current.state = "failed";
         if (err.name === "AbortError" && runControlAction === "pause") {
           if (current) current.state = "paused";
           runState = "paused";
-          els.runHint.textContent = "Paused. Resume restarts the interrupted agent; completed outputs are preserved.";
-          setStatus(`Run paused at ${current?.name || "the current agent"}. Resume will restart this agent; completed outputs are preserved.`);
+          els.runHint.textContent = "Paused. Resume restarts the interrupted team member’s task; completed outputs are preserved.";
+          setStatus(`Run paused at ${current?.name || "the current team member"}. Resume will restart this task; completed outputs are preserved.`);
         } else if (err.name === "AbortError" && runControlAction === "stop") {
           if (current) current.state = "stopped";
           runState = "stopped";
           els.runHint.textContent = "Stopped. Completed outputs are preserved; a new run starts from the beginning.";
-          setStatus("Run stopped. Completed agent outputs remain available for review.");
+          setStatus("Run stopped. Completed draft outputs remain available for review.");
         } else if (err.name === "AbortError" && runControlAction === "cancel") {
           resetRunResults();
           setStatus("Run cancelled. Outputs and progress from this run were cleared.");
         } else {
           runState = "failed";
           els.runHint.textContent = "The run ended with an error. Completed outputs remain available.";
-          renderTrace(); renderAgents(); setStatus(err.name === "AbortError" ? "The agent request was interrupted." : `Run stopped: ${err.message}`, "error");
+          renderTrace(); renderAgents(); setStatus(err.name === "AbortError" ? "The active AI request was interrupted." : `Run stopped: ${err.message}`, "error");
         }
       } finally {
         running = false; abortController = null; runControlAction = ""; renderTrace(); renderAgents(); updateRunControls();
@@ -657,7 +617,7 @@ Rules: use stable, unique short names; dependsOn contains exact names of earlier
       els.cancelBtn.disabled = controlling;
       els.runBtn.disabled = !approved || active || paused;
       if (!active && !paused) {
-        els.runBtn.textContent = ["complete","stopped","failed"].includes(runState) ? "Run team again →" : "Run approved team →";
+        els.runBtn.textContent = ["complete","stopped","failed"].includes(runState) ? "Run team again →" : "Run team →";
       }
     }
 
@@ -665,7 +625,7 @@ Rules: use stable, unique short names; dependsOn contains exact names of earlier
       if (runState === "paused") { runTeam(true); return; }
       if (runState !== "running" || runControlAction) return;
       runControlAction = "pause"; updateRunControls();
-      els.runHint.textContent = "Pausing now; the interrupted agent will restart when you resume.";
+      els.runHint.textContent = "Pausing now; the interrupted team member’s task will restart when you resume.";
       abortController?.abort();
     }
 
@@ -674,7 +634,7 @@ Rules: use stable, unique short names; dependsOn contains exact names of earlier
         const current = agents[nextAgentIndex]; if (current?.state === "paused") current.state = "stopped";
         runState = "stopped"; running = false; renderTrace(); renderAgents(); updateRunControls();
         els.runHint.textContent = "Stopped. Completed outputs are preserved; a new run starts from the beginning.";
-        setStatus("Run stopped. Completed agent outputs remain available for review.");
+        setStatus("Run stopped. Completed draft outputs remain available for review.");
         return;
       }
       if (runState !== "running" || runControlAction) return;
@@ -695,7 +655,7 @@ Rules: use stable, unique short names; dependsOn contains exact names of earlier
       outputs = {}; activeOutputId = ""; usage = { calls:0,prompt:0,completion:0,total:0 }; nextAgentIndex = 0; runState = "idle";
       agents.forEach(agent => agent.state = "waiting");
       els.progressBar.style.width = "0%";
-      els.runHint.textContent = approved ? `${agents.length} agents approved. Ready for a new run.` : "Approve a blueprint to unlock the run.";
+      els.runHint.textContent = approved ? `${agents.length} team member${agents.length === 1 ? "" : "s"} approved. Ready for a new run.` : "Approve the team to begin.";
       renderOutputs(); updateUsage();
     }
 
@@ -715,7 +675,7 @@ Rules: use stable, unique short names; dependsOn contains exact names of earlier
       } finally { clearTimeout(timer); }
     }
 
-    function parseJson(text) { const clean=String(text||"").replace(/^```(?:json)?\s*/i,"").replace(/```$/i,"").trim(); const start=clean.indexOf("{"); const end=clean.lastIndexOf("}"); if(start<0||end<start) throw new Error("Architect did not return a valid blueprint."); return JSON.parse(clean.slice(start,end+1)); }
+    function parseJson(text) { const clean=String(text||"").replace(/^```(?:json)?\s*/i,"").replace(/```$/i,"").trim(); const start=clean.indexOf("{"); const end=clean.lastIndexOf("}"); if(start<0||end<start) throw new Error("The selected model did not return a valid team configuration."); return JSON.parse(clean.slice(start,end+1)); }
     function readError(raw) { try { const p=JSON.parse(raw); return p?.error?.message || p?.message || ""; } catch { return String(raw).slice(0,500); } }
     function addUsage(u={}) { usage.calls++; usage.prompt += Number(u.prompt_tokens||0); usage.completion += Number(u.completion_tokens||0); usage.total += Number(u.total_tokens || Number(u.prompt_tokens||0)+Number(u.completion_tokens||0)); updateUsage(); }
     function updateUsage() { els.usagePill.textContent = `${usage.calls} call${usage.calls===1?"":"s"} · ${usage.total.toLocaleString()} tokens`; }
@@ -758,24 +718,24 @@ Rules: use stable, unique short names; dependsOn contains exact names of earlier
       const persisted=storage.set(STORAGE.blueprint,JSON.stringify(data)); els.saveState.textContent=persisted?"Saved locally":"Saved for this session"; setStatus(persisted?"Blueprint saved in this browser.":"This browser blocked permanent storage. Export the blueprint to keep it.",persisted?"success":"");
     }
     function exportBlueprint() { const data={version:1,objective:els.objective.value,summary:els.blueprintSummary.textContent,agents:agents.map(({state,folded,...a})=>a)}; const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}); const url=URL.createObjectURL(blob); const a=document.createElement("a"); a.href=url;a.download="ai-blueprint.json";a.click();URL.revokeObjectURL(url); }
-    async function importBlueprint(file) { try { const data=JSON.parse(await file.text()); const staged=[];(data.agents||[]).forEach((a,i)=>staged.push(normalizeAgent(a,i,staged)));agents=staged;els.objective.value=data.objective||"";els.blueprintSummary.textContent=data.summary||"Imported blueprint";outputs={};renderAgents();renderTrace();renderOutputs();invalidate();setStatus("Blueprint imported. Review it before approval.","success"); } catch(err){setStatus(`Import failed: ${err.message}`,"error");} }
+    async function importBlueprint(file) { try { const data=JSON.parse(await file.text()); const staged=[];(data.agents||[]).forEach((a,i)=>staged.push(normalizeAgent(a,i,staged)));agents=staged;els.objective.value=data.objective||"";els.blueprintSummary.textContent=data.summary||"Imported legal AI team";outputs={};renderAgents();renderTrace();renderOutputs();invalidate();setStatus("Work file imported. Review the team before approval.","success"); } catch(err){setStatus(`Import failed: ${err.message}`,"error");} }
 
     function updateJourney() {
-      const state={ objective:Boolean(els.objective.value.trim()), blueprint:agents.length>0, configure:approved, run:Object.keys(outputs).length>0, learn:agents.length>0 };
-      const order=["objective","blueprint","configure","run","learn"]; let reached=true;
-      order.forEach((name,i)=>{ const el=document.querySelector(`[data-step="${name}"]`); el.classList.toggle("done",state[name] && (i<3 || name==="run")); const active=reached && !state[name]; el.classList.toggle("active",active); if(!state[name]) reached=false; });
-      if(order.every(x=>state[x])) document.querySelector('[data-step="learn"]').classList.add("active");
+      const state={ objective:Boolean(els.objective.value.trim()), team:approved, run:Object.keys(outputs).length>0 };
+      const order=["objective","team","run"]; let reached=true;
+      order.forEach(name=>{ const el=document.querySelector(`[data-step="${name}"]`); el.classList.toggle("done",state[name]); const active=reached && !state[name]; el.classList.toggle("active",active); if(!state[name]) reached=false; });
+      if(order.every(name=>state[name])) document.querySelector('[data-step="run"]').classList.add("active");
     }
     function navigateJourney(step) {
-      const targetIds = { objective:"objectiveCard", blueprint:"blueprintCard", configure:"blueprintCard", run:"runCard", learn:"learnCard" };
-      if (step === "configure") {
-        if (!agents.length) setStatus("Generate or add an agent first, then configure its settings.");
+      const targetIds = { objective:"objectiveCard", team:"blueprintCard", run:"runCard" };
+      if (step === "team") {
+        if (!agents.length) setStatus("Create a team or add the first team member manually.");
         else { agents[0].folded = false; renderAgents(); }
       }
       const target = $(targetIds[step]);
       target?.scrollIntoView({ behavior:"smooth", block:"start" });
       if (step === "objective") window.setTimeout(()=>els.objective.focus({ preventScroll:true }), 350);
-      if (step === "configure" && agents.length) window.setTimeout(()=>els.agentList.querySelector("[data-field=\"model\"]")?.focus({ preventScroll:true }), 350);
+      if (step === "team" && agents.length) window.setTimeout(()=>els.agentList.querySelector("[data-field=\"model\"]")?.focus({ preventScroll:true }), 350);
     }
     function toggleOpen(id, open) { const card=$(id); if(!card)return; const willOpen=open ?? card.classList.contains("collapsed");card.classList.toggle("collapsed",!willOpen);card.querySelector("[data-accordion]")?.setAttribute("aria-expanded",String(willOpen)); }
 
@@ -797,7 +757,7 @@ Rules: use stable, unique short names; dependsOn contains exact names of earlier
     $("clearKeyBtn").addEventListener("click",()=>{els.apiKey.value="";storage.remove(STORAGE.key);setStatus("API key removed from this browser.","success");});
     els.defaultModel.addEventListener("change",()=>{storage.set(STORAGE.model,els.defaultModel.value);invalidate();});
     $("generateBtn").addEventListener("click",generateBlueprint); $("blankBtn").addEventListener("click",addAgent); $("addAgentBtn").addEventListener("click",addAgent);
-    $("resetBtn").addEventListener("click",()=>{agents=[];outputs={};els.blueprintSummary.textContent="Generate a team or start with a blank agent.";renderAgents();renderTrace();renderOutputs();invalidate();setStatus("Agent team cleared.");});
+    $("resetBtn").addEventListener("click",()=>{agents=[];outputs={};els.blueprintSummary.textContent="Create a team or add the first team member manually.";renderAgents();renderTrace();renderOutputs();invalidate();setStatus("Team cleared.");});
     els.agentList.addEventListener("click",e=>{
       const tool=e.target.closest("button"); if(tool)e.stopPropagation();
       const card=e.target.closest("[data-agent]"); if(!card)return; const id=card.dataset.agent; const agent=agents.find(a=>a.id===id); if(!agent)return;
@@ -823,11 +783,11 @@ Rules: use stable, unique short names; dependsOn contains exact names of earlier
 
     function restoreSavedBlueprint() {
       const raw=storage.get(STORAGE.blueprint); if(!raw)return;
-      try { const data=JSON.parse(raw),staged=[];(data.agents||[]).forEach((a,i)=>staged.push(normalizeAgent(a,i,staged)));agents=staged;els.objective.value=data.objective||"";els.blueprintSummary.textContent=data.summary||"Saved blueprint";els.saveState.textContent="Saved locally"; }
+      try { const data=JSON.parse(raw),staged=[];(data.agents||[]).forEach((a,i)=>staged.push(normalizeAgent(a,i,staged)));agents=staged;els.objective.value=data.objective||"";els.blueprintSummary.textContent=data.summary||"Saved legal AI team";els.saveState.textContent="Saved locally"; }
       catch { storage.remove(STORAGE.blueprint); }
     }
 
-    restoreSavedBlueprint(); loadModels(); renderAgents(); renderTrace(); renderOutputs(); renderLessons(); updateJourney(); updateUsage(); updateRunControls();
+    restoreSavedBlueprint(); loadModels(); renderAgents(); renderTrace(); renderOutputs(); updateJourney(); updateUsage(); updateRunControls();
   </script>
 </body>
 </html>
