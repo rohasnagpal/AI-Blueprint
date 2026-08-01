@@ -1,44 +1,30 @@
-# ── Python ───────────────────────────────────────────────────────────────────
-__pycache__/
-*.py[cod]
-*.pyo
-*.pyd
-*.so
-*.egg
-*.egg-info/
-dist/
-build/
-.eggs/
-app/core/version.py
+# Local secrets and environment files
+.env
+.env.*
+!.env.example
+.secret_key*
+*.pem
+*.key
 
-council-feature-plan.html
-
-# ── Virtual environments ──────────────────────────────────────────────────────
-.venv/
-venv/
-env/
-ENV/
-
-# ── DocTalk runtime data ──────────────────────────────────────────────────────
-# Secret key used to encrypt API keys — never commit this
-.secret_key
-.secret_key_v2
-
-# SQLite database (contains chat history and encrypted API keys)
+# Databases and local runtime data
 *.db
 *.db-shm
 *.db-wal
 *.sqlite
 *.sqlite3
-
-# Uploaded documents
 uploads/
 uploads_v2/
-
-# ChromaDB vector store (local RAG mode)
 chroma_db/
 
-# ── macOS ─────────────────────────────────────────────────────────────────────
+# Python and build artefacts retained for contributor safety
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+dist/
+build/
+
+# Operating systems and editors
 .DS_Store
 .AppleDouble
 .LSOverride
@@ -46,26 +32,13 @@ Icon
 ._*
 .Spotlight-V100
 .Trashes
-
-# ── Editors ───────────────────────────────────────────────────────────────────
 .idea/
 .vscode/
 *.swp
 *.swo
 *~
-.project
-.classpath
 
-# ── Environment / secrets ─────────────────────────────────────────────────────
-.env
-.env.*
-!.env.production.example
-*.pem
-*.key
-
-# ── Logs ──────────────────────────────────────────────────────────────────────
+# Logs and local assistant state
 *.log
 logs/
-
-# ── Claude Code ───────────────────────────────────────────────────────────────
 .claude/

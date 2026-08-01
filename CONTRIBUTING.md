@@ -1,49 +1,33 @@
 # Contributing to AI Blueprint
 
-Thanks for your interest in contributing. This project is a local-first legal AI workspace, so contributions should preserve privacy, avoid committing runtime data, and keep setup simple.
+Thanks for your interest in contributing. AI Blueprint is intentionally a single-file educational product. Keep contributions focused, understandable, and portable.
 
 ## Getting Started
 
-1. Fork the repository and clone your fork.
-2. Create a virtual environment with Python 3.10, 3.11, or 3.12.
-3. Install dependencies:
+1. Fork and clone the repository.
+2. Create a focused branch.
+3. Serve the repository:
 
 ```bash
-pip install -r requirements.txt
+python3 -m http.server 8080
 ```
 
-4. Install Node.js if you plan to run the full test suite. Several tests run `node --check` against frontend JavaScript.
-
-5. Run the app:
-
-```bash
-python main.py
-```
-
-6. Open `http://localhost:8000`.
-
-For Local RAG work, also install the dependencies in `requirements-local.txt` after the base requirements and follow the Python-version notes in that file.
+4. Open `http://127.0.0.1:8080/` and test the affected workflow in a modern browser.
 
 ## Development Guidelines
 
-- Keep changes focused and easy to review.
-- Do not commit `.secret_key`, `.db` files, uploaded documents, ChromaDB data, logs, or local virtual environments.
-- Update `README.md` when setup steps, supported behavior, or user-facing features change.
-- Prefer small, explicit changes over broad refactors.
-- When changing privacy-sensitive behavior, document where data is stored or sent.
+- Keep the product in one `index.html` file unless the maintainers explicitly approve an architectural change.
+- Preserve the warm cream, amber, and neutral visual system.
+- Keep interactions keyboard-accessible and responsive.
+- Do not commit API keys, databases, uploaded documents, logs, or other private runtime data.
+- Never include real client or privileged material in examples or tests.
+- Document changes to provider access, browser storage, privacy, or data transmission.
+- Prefer synthetic legal examples.
 
 ## Pull Requests
 
-Before opening a pull request:
-
-- Run the app locally for the workflow you changed.
-- Run `python -m compileall main.py database.py routes rag app migrations scripts tests`.
-- Run `python -m unittest discover -s tests`.
-- Run `python scripts/v2_foundation_smoke.py` and `python scripts/v2_hardening_smoke.py` with isolated `AI_BLUEPRINT_*` temp paths when changing auth, workspaces, documents, jobs, deployment controls, or release-sensitive behavior.
-- Confirm GitHub CI and CodeQL required checks pass.
-- Fill out the pull request template.
-- Link related issues when available.
+Before opening a pull request, test direct file opening and local HTTP serving. Exercise agent creation, editing, approval, blueprint import/export, document extraction when relevant, responsive layout, and error handling. Never include a real API key in screenshots, recordings, commits, or issue reports.
 
 ## Issues
 
-Use the bug report template for reproducible failures and the feature request template for proposed enhancements. Open-ended support questions and ideas are better suited to GitHub Discussions.
+Use the issue templates for reproducible bugs and focused feature proposals. Open-ended teaching ideas are welcome in GitHub Discussions.

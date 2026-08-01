@@ -17,13 +17,10 @@ Use GitHub's private vulnerability reporting feature if it is enabled for this r
 
 ## Security Expectations
 
-AI Blueprint stores API keys encrypted at rest and keeps local runtime data out of version control. Contributions must not commit secrets, local databases, uploaded documents, ChromaDB data, or other private user data.
+AI Blueprint is a browser-based educational application. It stores the OpenRouter API key and saved blueprint in the browser's local storage. The key is not encrypted by AI Blueprint. Do not use the product in a shared browser profile.
 
-For public deployments:
+Uploaded documents are extracted in the browser. Their text is sent to OpenRouter and the selected model provider only when an agent is run. PDF and DOCX extraction libraries are loaded from a public CDN.
 
-- Use HTTPS and set `AI_BLUEPRINT_SECURE_COOKIES=true`.
-- Set `AI_BLUEPRINT_CORS_ORIGINS` to the production origin, not a wildcard.
-- Keep `AI_BLUEPRINT_BOOTSTRAP_DEFAULT_ADMIN` disabled.
-- Store database files, upload directories, vector indexes, and secret keys outside the repository and outside the web root.
-- Keep reverse-proxy upload limits aligned with `AI_BLUEPRINT_MAX_UPLOAD_BYTES`.
-- Review logs to ensure document text, prompts, and secret values are not written to shared log systems.
+Contributions must not commit API keys, databases, uploaded documents, client material, local browser exports, logs, or other private data. Changes affecting external scripts, model-provider requests, local storage, document parsing, HTML rendering, or exported files require particular security review.
+
+AI Blueprint is not designed to be a secure client-document repository. Use synthetic or non-confidential material for teaching unless you have independently reviewed and accepted every provider's security, retention, and data-use terms.
