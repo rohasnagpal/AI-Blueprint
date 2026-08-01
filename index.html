@@ -68,14 +68,16 @@
     .hero-note strong { display: block; margin-bottom: 4px; }
     .hero-note span { color: var(--text-muted); font-size: 12px; }
     .journey { position: sticky; top: 0; z-index: 20; display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; margin-bottom: 22px; padding: 12px 14px; background: rgba(245,244,239,.88); border: 1px solid rgba(232,229,223,.9); border-radius: 16px; backdrop-filter: blur(14px); box-shadow: var(--shadow-sm); }
-    .journey-step { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 7px 6px; color: var(--text-subtle); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; transition: var(--transition); }
+    .journey-step { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 7px 6px; color: var(--text-subtle); background: transparent; border: 0; border-radius: 9px; cursor: pointer; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; transition: var(--transition); }
+    .journey-step:hover { color: var(--accent-dark); background: var(--accent-soft); transform: translateY(-1px); }
+    .journey-step:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     .journey-step::before { content: ""; width: 8px; height: 8px; border: 2px solid var(--input-border); border-radius: 50%; background: var(--bg); transition: var(--transition); }
     .journey-step.active { color: var(--accent-dark); }
     .journey-step.active::before { border-color: var(--accent); background: var(--accent); box-shadow: 0 0 0 5px var(--accent-glow); }
     .journey-step.done { color: var(--text-muted); }
     .journey-step.done::before { border-color: var(--success); background: var(--success); }
     .stack { display: grid; gap: 16px; }
-    .card { overflow: hidden; background: rgba(255,255,255,.92); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-sm); transition: box-shadow var(--transition), transform var(--transition), border-color var(--transition); }
+    .card { scroll-margin-top: 88px; overflow: hidden; background: rgba(255,255,255,.92); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-sm); transition: box-shadow var(--transition), transform var(--transition), border-color var(--transition); }
     .card:hover { border-color: #ddd7cc; box-shadow: 0 9px 28px rgba(26,25,21,.07); }
     .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; padding: 18px 20px 15px; border-bottom: 1px solid var(--border); }
     button.card-head { width: 100%; text-align: left; background: transparent; cursor: pointer; border-top: 0; border-left: 0; border-right: 0; }
@@ -103,6 +105,10 @@
     .btn-primary:hover:not(:disabled) { background: var(--accent-dark); border-color: var(--accent-dark); box-shadow: 0 9px 22px rgba(180,83,9,.24); }
     .btn-secondary { color: var(--text-muted); background: #fff; border: 1px solid var(--border); }
     .btn-secondary:hover:not(:disabled) { color: var(--text); border-color: var(--accent); }
+    .btn-stop { color: var(--warning); background: var(--warning-soft); border: 1px solid #f3cf8a; }
+    .btn-stop:hover:not(:disabled) { color: #fff; background: var(--warning); border-color: var(--warning); }
+    .btn-cancel { color: var(--danger); background: var(--danger-soft); border: 1px solid #fecaca; }
+    .btn-cancel:hover:not(:disabled) { color: #fff; background: var(--danger); border-color: var(--danger); }
     .btn-ghost { min-height: 32px; padding: 5px 9px; color: var(--text-muted); background: transparent; border: 1px solid transparent; }
     .btn-ghost:hover:not(:disabled) { color: var(--accent-dark); background: var(--accent-soft); }
     .btn-danger:hover:not(:disabled) { color: var(--danger); background: var(--danger-soft); border-color: #fecaca; }
@@ -161,6 +167,9 @@
     .trace-dot { z-index: 1; display: grid; place-items: center; width: 18px; height: 18px; margin-left: 8px; color: transparent; background: var(--bg); border: 2px solid var(--input-border); border-radius: 50%; font-size: 10px; }
     .trace-item.running { background: var(--warning-soft); }
     .trace-item.running .trace-dot { border-color: var(--accent); background: var(--accent); box-shadow: 0 0 0 5px var(--accent-glow); animation: pulse 1.4s infinite; }
+    .trace-item.paused { background: var(--warning-soft); }
+    .trace-item.paused .trace-dot { color: var(--warning); border-color: var(--accent); background: var(--accent-soft); }
+    .trace-item.stopped .trace-dot { color: var(--text-muted); border-color: var(--text-subtle); background: #f0ede6; }
     .trace-item.complete .trace-dot { color: #fff; border-color: var(--success); background: var(--success); }
     .trace-item.failed .trace-dot { color: #fff; border-color: var(--danger); background: var(--danger); }
     .trace-name { font-weight: 700; font-size: 12px; }
@@ -235,13 +244,13 @@
       </aside>
     </header>
 
-    <div class="journey" aria-label="Blueprint progress">
-      <div class="journey-step active" data-step="objective"><span>1 · Objective</span></div>
-      <div class="journey-step" data-step="blueprint"><span>2 · Blueprint</span></div>
-      <div class="journey-step" data-step="configure"><span>3 · Configure</span></div>
-      <div class="journey-step" data-step="run"><span>4 · Run</span></div>
-      <div class="journey-step" data-step="learn"><span>5 · Learn</span></div>
-    </div>
+    <nav class="journey" aria-label="Blueprint sections">
+      <button class="journey-step active" type="button" data-step="objective"><span>1 · Objective</span></button>
+      <button class="journey-step" type="button" data-step="blueprint"><span>2 · Blueprint</span></button>
+      <button class="journey-step" type="button" data-step="configure"><span>3 · Configure</span></button>
+      <button class="journey-step" type="button" data-step="run"><span>4 · Run</span></button>
+      <button class="journey-step" type="button" data-step="learn"><span>5 · Learn</span></button>
+    </nav>
 
     <section class="stack">
       <div class="card collapsed" id="howCard">
@@ -320,7 +329,15 @@
       <div class="card" id="runCard">
         <div class="card-head"><div><div class="card-kicker">Step 4 · Run</div><div class="card-title">Watch the workflow think</div><div class="card-subtitle">See each handoff, output and usage record instead of hiding the orchestration.</div></div><span class="pill" id="usagePill">0 calls · 0 tokens</span></div>
         <div class="card-body">
-          <div class="button-row" style="margin-top:0"><div class="hint" id="runHint">Approve a blueprint to unlock the run.</div><div class="actions"><button class="btn btn-secondary hidden" id="cancelBtn" type="button">Cancel</button><button class="btn btn-primary" id="runBtn" type="button" disabled>Run approved team →</button></div></div>
+          <div class="button-row" style="margin-top:0">
+            <div class="hint" id="runHint">Approve a blueprint to unlock the run.</div>
+            <div class="actions" aria-label="Run controls">
+              <button class="btn btn-secondary hidden" id="pauseBtn" type="button">Ⅱ Pause</button>
+              <button class="btn btn-stop hidden" id="stopBtn" type="button">■ Stop</button>
+              <button class="btn btn-cancel hidden" id="cancelBtn" type="button">× Cancel run</button>
+              <button class="btn btn-primary" id="runBtn" type="button" disabled>Run approved team →</button>
+            </div>
+          </div>
           <div class="progress-shell"><div class="progress-bar" id="progressBar"></div></div>
           <div class="run-dashboard">
             <div class="trace" id="trace"><div class="empty-state">Your run trace will appear here.</div></div>
@@ -359,6 +376,9 @@ Rules: use stable, unique short names; dependsOn contains exact names of earlier
     let activeOutputId = "";
     let approved = false;
     let running = false;
+    let runState = "idle";
+    let runControlAction = "";
+    let nextAgentIndex = 0;
     let abortController = null;
     let usage = { calls: 0, prompt: 0, completion: 0, total: 0 };
 
@@ -366,7 +386,7 @@ Rules: use stable, unique short names; dependsOn contains exact names of earlier
     const els = {
       apiKey: $("apiKey"), defaultModel: $("defaultModel"), modelStatus: $("modelStatus"), objective: $("objective"),
       agentList: $("agentList"), agentCount: $("agentCount"), blueprintSummary: $("blueprintSummary"), approvalBox: $("approvalBox"), approveBtn: $("approveBtn"),
-      status: $("status"), runBtn: $("runBtn"), cancelBtn: $("cancelBtn"), runHint: $("runHint"), progressBar: $("progressBar"),
+      status: $("status"), runBtn: $("runBtn"), pauseBtn: $("pauseBtn"), stopBtn: $("stopBtn"), cancelBtn: $("cancelBtn"), runHint: $("runHint"), progressBar: $("progressBar"),
       trace: $("trace"), outputTabs: $("outputTabs"), output: $("output"), lessons: $("lessons"), usagePill: $("usagePill"),
       uploadZone: $("uploadZone"), docUpload: $("docUpload"), docList: $("docList"), saveState: $("saveState")
     };
@@ -375,7 +395,7 @@ Rules: use stable, unique short names; dependsOn contains exact names of earlier
     function clamp(value, min, max) { return Math.min(max, Math.max(min, Number(value) || 0)); }
     function escapeHtml(value) { return String(value ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/\"/g,"&quot;").replace(/'/g,"&#39;"); }
     function setStatus(message, type = "") { els.status.textContent = message; els.status.className = `status${message ? " active" : ""}${type ? ` ${type}` : ""}`; }
-    function invalidate() { approved = false; els.approvalBox.classList.remove("approved"); els.approveBtn.textContent = "Approve blueprint"; els.runBtn.disabled = true; els.runHint.textContent = "Approve a blueprint to unlock the run."; updateJourney(); renderLessons(); els.saveState.textContent = "Unsaved changes"; }
+    function invalidate() { approved = false; els.approvalBox.classList.remove("approved"); els.approveBtn.textContent = "Approve blueprint"; els.runBtn.disabled = true; if (!["running","paused"].includes(runState)) els.runHint.textContent = "Approve a blueprint to unlock the run."; updateJourney(); renderLessons(); els.saveState.textContent = "Unsaved changes"; }
     function selectedDefaultModel() { return els.defaultModel.value || models[0]?.id || FALLBACK_MODELS[0].id; }
     function modelOptions(selected) { return models.map(model => `<option value="${escapeHtml(model.id)}"${model.id === selected ? " selected" : ""}>${escapeHtml(model.name || model.id)} · ${escapeHtml(model.id.split("/")[0])}</option>`).join(""); }
 
@@ -509,7 +529,11 @@ Rules: use stable, unique short names; dependsOn contains exact names of earlier
 
     function renderTrace() {
       if (!agents.length) { els.trace.innerHTML = '<div class="empty-state">Your run trace will appear here.</div>'; return; }
-      els.trace.innerHTML = agents.map(agent => `<div class="trace-item ${agent.state}" data-trace="${agent.id}"><span class="trace-dot">${agent.state === "complete" ? "✓" : agent.state === "failed" ? "!" : ""}</span><div><div class="trace-name">${escapeHtml(agent.name)}</div><div class="trace-state">${agent.state === "running" ? "Working…" : agent.state === "complete" ? "Complete" : agent.state === "failed" ? "Needs attention" : "Waiting"}</div></div></div>`).join("");
+      els.trace.innerHTML = agents.map(agent => {
+        const icon = agent.state === "complete" ? "✓" : agent.state === "failed" ? "!" : agent.state === "paused" ? "Ⅱ" : agent.state === "stopped" ? "■" : "";
+        const label = agent.state === "running" ? "Working…" : agent.state === "complete" ? "Complete" : agent.state === "failed" ? "Needs attention" : agent.state === "paused" ? "Paused · restarts on resume" : agent.state === "stopped" ? "Stopped" : "Waiting";
+        return `<div class="trace-item ${agent.state}" data-trace="${agent.id}"><span class="trace-dot">${icon}</span><div><div class="trace-name">${escapeHtml(agent.name)}</div><div class="trace-state">${label}</div></div></div>`;
+      }).join("");
     }
 
     function renderOutputs() {
@@ -549,17 +573,22 @@ Rules: use stable, unique short names; dependsOn contains exact names of earlier
       updateJourney();
     }
 
-    async function runTeam() {
+    async function runTeam(resume = false) {
       if (!approved || running) return;
       const key = els.apiKey.value.trim();
       if (!key) { toggleOpen("settingsCard", true); return setStatus("Add an OpenRouter API key before running the team.", "error"); }
       if (!els.objective.value.trim()) return setStatus("The workflow needs a legal objective.", "error");
-      outputs = {}; activeOutputId = ""; usage = { calls:0,prompt:0,completion:0,total:0 }; running = true;
-      agents.forEach(a => a.state = "waiting");
-      els.runBtn.disabled = true; els.cancelBtn.classList.remove("hidden"); setStatus("Run started. Follow each agent in the trace."); renderTrace(); renderOutputs(); updateUsage();
+      if (!resume) {
+        outputs = {}; activeOutputId = ""; usage = { calls:0,prompt:0,completion:0,total:0 }; nextAgentIndex = 0;
+        agents.forEach(a => a.state = "waiting");
+        els.progressBar.style.width = "0%";
+      } else if (runState !== "paused") return;
+      running = true; runState = "running"; runControlAction = "";
+      updateRunControls(); setStatus(resume ? `Resuming from ${agents[nextAgentIndex]?.name || "the interrupted agent"}…` : "Run started. Follow each agent in the trace."); renderTrace(); renderOutputs(); updateUsage();
       try {
         const docContext = buildDocumentContext();
-        for (let i=0; i<agents.length; i++) {
+        for (let i=nextAgentIndex; i<agents.length; i++) {
+          nextAgentIndex = i;
           const agent = agents[i]; agent.state = "running"; renderTrace(); renderAgents();
           els.progressBar.style.width = `${Math.round((i / agents.length) * 100)}%`;
           setStatus(`${i+1}/${agents.length} · ${agent.name} is working…`);
@@ -567,14 +596,90 @@ Rules: use stable, unique short names; dependsOn contains exact names of earlier
           const userContent = `LEGAL OBJECTIVE:\n${els.objective.value.trim()}\n\nDOCUMENT CONTEXT:\n${docContext || "No documents supplied."}\n\nUPSTREAM AGENT OUTPUTS:\n${dependencies || "None. This agent begins from the objective and documents."}\n\nREQUIRED OUTPUT FORMAT:\n${agent.outputFormat}`;
           const result = await callModel(agent, agent.instructions, userContent);
           outputs[agent.id] = result.content || "No output returned."; activeOutputId = agent.id; agent.state = "complete";
+          nextAgentIndex = i + 1;
           addUsage(result.usage); renderTrace(); renderOutputs(); renderAgents();
           els.progressBar.style.width = `${Math.round(((i+1) / agents.length) * 100)}%`;
         }
-        setStatus("Run complete. Inspect each handoff, then review the learning notes.", "success"); updateJourney();
+        runState = "complete"; els.runHint.textContent = "All agents completed. Start a new run or inspect each output."; setStatus("Run complete. Inspect each handoff, then review the learning notes.", "success"); updateJourney();
       } catch (err) {
         const current = agents.find(a => a.state === "running"); if (current) current.state = "failed";
-        renderTrace(); renderAgents(); setStatus(err.name === "AbortError" ? "Run cancelled. Completed outputs remain available." : `Run stopped: ${err.message}`, "error");
-      } finally { running = false; abortController = null; els.cancelBtn.classList.add("hidden"); els.runBtn.disabled = !approved; }
+        if (err.name === "AbortError" && runControlAction === "pause") {
+          if (current) current.state = "paused";
+          runState = "paused";
+          els.runHint.textContent = "Paused. Resume restarts the interrupted agent; completed outputs are preserved.";
+          setStatus(`Run paused at ${current?.name || "the current agent"}. Resume will restart this agent; completed outputs are preserved.`);
+        } else if (err.name === "AbortError" && runControlAction === "stop") {
+          if (current) current.state = "stopped";
+          runState = "stopped";
+          els.runHint.textContent = "Stopped. Completed outputs are preserved; a new run starts from the beginning.";
+          setStatus("Run stopped. Completed agent outputs remain available for review.");
+        } else if (err.name === "AbortError" && runControlAction === "cancel") {
+          resetRunResults();
+          setStatus("Run cancelled. Outputs and progress from this run were cleared.");
+        } else {
+          runState = "failed";
+          els.runHint.textContent = "The run ended with an error. Completed outputs remain available.";
+          renderTrace(); renderAgents(); setStatus(err.name === "AbortError" ? "The agent request was interrupted." : `Run stopped: ${err.message}`, "error");
+        }
+      } finally {
+        running = false; abortController = null; runControlAction = ""; renderTrace(); renderAgents(); updateRunControls();
+      }
+    }
+
+    function updateRunControls() {
+      const active = runState === "running";
+      const paused = runState === "paused";
+      const controlling = Boolean(runControlAction);
+      els.runBtn.classList.toggle("hidden", active || paused);
+      els.pauseBtn.classList.toggle("hidden", !active && !paused);
+      els.stopBtn.classList.toggle("hidden", !active && !paused);
+      els.cancelBtn.classList.toggle("hidden", !active && !paused);
+      els.pauseBtn.textContent = paused ? "▶ Resume" : controlling === "pause" ? "Pausing…" : "Ⅱ Pause";
+      els.pauseBtn.disabled = controlling || (paused && !approved);
+      els.stopBtn.disabled = controlling;
+      els.cancelBtn.disabled = controlling;
+      els.runBtn.disabled = !approved || active || paused;
+      if (!active && !paused) {
+        els.runBtn.textContent = ["complete","stopped","failed"].includes(runState) ? "Run team again →" : "Run approved team →";
+      }
+    }
+
+    function pauseOrResumeRun() {
+      if (runState === "paused") { runTeam(true); return; }
+      if (runState !== "running" || runControlAction) return;
+      runControlAction = "pause"; updateRunControls();
+      els.runHint.textContent = "Pausing now; the interrupted agent will restart when you resume.";
+      abortController?.abort();
+    }
+
+    function stopRun() {
+      if (runState === "paused") {
+        const current = agents[nextAgentIndex]; if (current?.state === "paused") current.state = "stopped";
+        runState = "stopped"; running = false; renderTrace(); renderAgents(); updateRunControls();
+        els.runHint.textContent = "Stopped. Completed outputs are preserved; a new run starts from the beginning.";
+        setStatus("Run stopped. Completed agent outputs remain available for review.");
+        return;
+      }
+      if (runState !== "running" || runControlAction) return;
+      runControlAction = "stop"; updateRunControls(); els.runHint.textContent = "Stopping the active request and preserving completed outputs…"; abortController?.abort();
+    }
+
+    function cancelRun() {
+      if (runState === "paused") {
+        resetRunResults(); renderTrace(); renderAgents(); renderOutputs(); updateUsage(); updateRunControls();
+        setStatus("Run cancelled. Outputs and progress from this run were cleared.");
+        return;
+      }
+      if (runState !== "running" || runControlAction) return;
+      runControlAction = "cancel"; updateRunControls(); els.runHint.textContent = "Cancelling and clearing this run…"; abortController?.abort();
+    }
+
+    function resetRunResults() {
+      outputs = {}; activeOutputId = ""; usage = { calls:0,prompt:0,completion:0,total:0 }; nextAgentIndex = 0; runState = "idle";
+      agents.forEach(agent => agent.state = "waiting");
+      els.progressBar.style.width = "0%";
+      els.runHint.textContent = approved ? `${agents.length} agents approved. Ready for a new run.` : "Approve a blueprint to unlock the run.";
+      renderOutputs(); updateUsage();
     }
 
     async function callModel(config, system, user) {
@@ -643,6 +748,17 @@ Rules: use stable, unique short names; dependsOn contains exact names of earlier
       order.forEach((name,i)=>{ const el=document.querySelector(`[data-step="${name}"]`); el.classList.toggle("done",state[name] && (i<3 || name==="run")); const active=reached && !state[name]; el.classList.toggle("active",active); if(!state[name]) reached=false; });
       if(order.every(x=>state[x])) document.querySelector('[data-step="learn"]').classList.add("active");
     }
+    function navigateJourney(step) {
+      const targetIds = { objective:"objectiveCard", blueprint:"blueprintCard", configure:"blueprintCard", run:"runCard", learn:"learnCard" };
+      if (step === "configure") {
+        if (!agents.length) setStatus("Generate or add an agent first, then configure its settings.");
+        else { agents[0].folded = false; renderAgents(); }
+      }
+      const target = $(targetIds[step]);
+      target?.scrollIntoView({ behavior:"smooth", block:"start" });
+      if (step === "objective") window.setTimeout(()=>els.objective.focus({ preventScroll:true }), 350);
+      if (step === "configure" && agents.length) window.setTimeout(()=>els.agentList.querySelector("[data-field=\"model\"]")?.focus({ preventScroll:true }), 350);
+    }
     function toggleOpen(id, open) { const card=$(id); if(!card)return; const willOpen=open ?? card.classList.contains("collapsed");card.classList.toggle("collapsed",!willOpen);card.querySelector("[data-accordion]")?.setAttribute("aria-expanded",String(willOpen)); }
 
     async function loadModels() {
@@ -654,6 +770,7 @@ Rules: use stable, unique short names; dependsOn contains exact names of earlier
     function renderModelSelects() { const saved=localStorage.getItem(STORAGE.model); const current=els.defaultModel.value||saved||models[0]?.id; els.defaultModel.innerHTML=modelOptions(current); if([...els.defaultModel.options].some(o=>o.value===current))els.defaultModel.value=current; }
 
     document.querySelectorAll("[data-accordion]").forEach(b=>b.addEventListener("click",()=>toggleOpen(b.dataset.accordion)));
+    document.querySelectorAll("[data-step]").forEach(button=>button.addEventListener("click",()=>navigateJourney(button.dataset.step)));
     document.querySelectorAll("[data-example]").forEach(b=>b.addEventListener("click",()=>{els.objective.value=b.dataset.example;updateJourney();invalidate();}));
     els.objective.addEventListener("input",()=>{updateJourney();invalidate();});
     els.apiKey.value=localStorage.getItem(STORAGE.key)||"";
@@ -673,7 +790,11 @@ Rules: use stable, unique short names; dependsOn contains exact names of earlier
     });
     els.agentList.addEventListener("input",e=>{const card=e.target.closest("[data-agent]");if(!card||!e.target.dataset.field)return;const agent=agents.find(a=>a.id===card.dataset.agent);const field=e.target.dataset.field;agent[field]=field==="temperature"?clamp(e.target.value,0,1):field==="maxTokens"?Math.round(clamp(e.target.value,300,12000)):e.target.value;if(field==="temperature")e.target.nextElementSibling.textContent=agent.temperature.toFixed(2);if(["name","purpose"].includes(field)){card.querySelector(".agent-name").textContent=agent.name;card.querySelector(".agent-purpose").textContent=agent.purpose;}invalidate();});
     els.agentList.addEventListener("change",e=>{if(e.target.dataset.field){const card=e.target.closest("[data-agent]");const agent=agents.find(a=>a.id===card.dataset.agent);agent[e.target.dataset.field]=e.target.value;invalidate();}});
-    els.approveBtn.addEventListener("click",approveBlueprint); els.runBtn.addEventListener("click",runTeam); els.cancelBtn.addEventListener("click",()=>abortController?.abort());
+    els.approveBtn.addEventListener("click",approveBlueprint);
+    els.runBtn.addEventListener("click",()=>runTeam(false));
+    els.pauseBtn.addEventListener("click",pauseOrResumeRun);
+    els.stopBtn.addEventListener("click",stopRun);
+    els.cancelBtn.addEventListener("click",cancelRun);
     els.outputTabs.addEventListener("click",e=>{const b=e.target.closest("[data-output]");if(b){activeOutputId=b.dataset.output;renderOutputs();}});
     $("saveBtn").addEventListener("click",saveBlueprint); $("exportBtn").addEventListener("click",exportBlueprint); $("importBtn").addEventListener("click",()=>$("importFile").click()); $("importFile").addEventListener("change",e=>{if(e.target.files[0])importBlueprint(e.target.files[0]);e.target.value="";});
     els.docUpload.addEventListener("change",e=>{addDocuments([...e.target.files]);e.target.value="";});
@@ -688,7 +809,7 @@ Rules: use stable, unique short names; dependsOn contains exact names of earlier
       catch { localStorage.removeItem(STORAGE.blueprint); }
     }
 
-    restoreSavedBlueprint(); loadModels(); renderAgents(); renderTrace(); renderOutputs(); renderLessons(); updateJourney(); updateUsage();
+    restoreSavedBlueprint(); loadModels(); renderAgents(); renderTrace(); renderOutputs(); renderLessons(); updateJourney(); updateUsage(); updateRunControls();
   </script>
 </body>
 </html>
