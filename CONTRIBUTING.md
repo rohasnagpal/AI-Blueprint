@@ -6,13 +6,7 @@ Thanks for your interest in contributing. AI Blueprint is intentionally a single
 
 1. Fork and clone the repository.
 2. Create a focused branch.
-3. Serve the repository:
-
-```bash
-python3 -m http.server 8080
-```
-
-4. Open `http://127.0.0.1:8080/` and test the affected workflow in a modern browser.
+3. Open `index.html` directly in a modern browser and test the affected workflow.
 
 ## Development Guidelines
 
@@ -26,7 +20,7 @@ python3 -m http.server 8080
 
 ## Pull Requests
 
-Before opening a pull request, test direct file opening and local HTTP serving. Exercise agent creation, editing, approval, blueprint import/export, document extraction when relevant, responsive layout, and error handling. Never include a real API key in screenshots, recordings, commits, or issue reports.
+Before opening a pull request, test `index.html` by opening it directly as a local file. Exercise agent creation, editing, approval, blueprint import/export, document extraction when relevant, responsive layout, and error handling. Never include a real API key in screenshots, recordings, commits, or issue reports.
 
 ## Issues
 

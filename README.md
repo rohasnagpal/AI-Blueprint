@@ -16,19 +16,15 @@ AI Blueprint includes examples for litigation preparation, contract review, lega
 
 ## Run it
 
-Open `index.html` directly in a modern browser. For more consistent browser security behaviour, serve the repository locally:
+Download `index.html` and open it directly in a modern browser. It is the complete application: no installation, build step, application server, local server, or database is required.
 
-```bash
-python3 -m http.server 8080
-```
+On Android, open the downloaded file in Chrome, Firefox, or another browser that supports interactive local HTML. On iPhone and iPad, the Files app may show HTML in a restricted preview instead of running it as an interactive page; in that case, open the hosted AI Blueprint page in Safari and optionally add it to the Home Screen.
 
-Then open `http://127.0.0.1:8080/`.
-
-No installation, build step, application server, or database is required.
+An internet connection is needed for live model calls and for PDF or DOCX extraction. The blueprint designer, local teaching examples, configuration controls, and JSON import/export remain available without a model call.
 
 ## Model access
 
-AI Blueprint uses [OpenRouter](https://openrouter.ai/) for live model calls. Add an OpenRouter API key under **Provider & defaults**. The key is stored in that browser's local storage and is sent only to OpenRouter when making API requests.
+AI Blueprint uses [OpenRouter](https://openrouter.ai/) for live model calls. Add an OpenRouter API key under **Provider & defaults**. When the browser permits persistent storage, the key is stored on that device; otherwise it lasts only for the current session. It is sent only to OpenRouter when making API requests.
 
 Without an API key, users can still generate representative teaching blueprints locally, edit agent teams, explore their settings, and export the workflow. Running the agents requires a valid key.
 
@@ -42,7 +38,7 @@ Avoid uploading confidential or privileged material when using AI Blueprint for 
 
 ## Local data
 
-The browser may store the OpenRouter API key, selected default model, and a saved agent blueprint. Use the browser's site-data controls to remove this information. Do not use a shared browser profile for API keys or sensitive work.
+The browser may store the OpenRouter API key, selected default model, and a saved agent blueprint. Some mobile and local-file modes do not preserve browser storage; export the blueprint if it must be retained. Use the browser's site-data controls to remove stored information, and do not use a shared browser profile for API keys or sensitive work.
 
 ## Educational scope
 
