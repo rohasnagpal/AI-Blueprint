@@ -21,9 +21,9 @@ body:
       label: Steps to reproduce
       description: List the exact steps that trigger the problem.
       placeholder: |
-        1. Start the app with ...
-        2. Upload ...
-        3. Ask ...
+        1. Open or serve index.html
+        2. Create or import a blueprint
+        3. Describe what fails
     validations:
       required: true
   - type: textarea
@@ -40,28 +40,10 @@ body:
       description: What actually happened? Include error messages or logs when useful.
     validations:
       required: true
-  - type: input
-    id: python
-    attributes:
-      label: Python version
-      placeholder: "3.12.3"
-    validations:
-      required: false
-  - type: dropdown
-    id: rag-provider
-    attributes:
-      label: RAG provider
-      options:
-        - OpenAI RAG
-        - Local RAG
-        - Not sure
-    validations:
-      required: false
   - type: textarea
     id: environment
     attributes:
       label: Environment
-      description: Operating system, browser, model/provider, and anything else relevant.
+      description: Operating system, browser and version, model/provider, whether the page was opened directly or served locally, and anything else relevant. Never include an API key or confidential document content.
     validations:
       required: false
-

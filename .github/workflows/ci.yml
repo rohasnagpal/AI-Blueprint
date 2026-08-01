@@ -1,4 +1,4 @@
-name: CI
+name: Validate single-file app
 
 on:
   pull_request:
@@ -10,64 +10,30 @@ permissions:
   contents: read
 
 jobs:
-  python:
-    name: Python checks
+  validate:
+    name: HTML and JavaScript checks
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        python-version:
-          - "3.10"
-          - "3.11"
-          - "3.12"
-
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: ${{ matrix.python-version }}
-          cache: pip
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "22"
 
-      - name: Install dependencies
+      - name: Validate the single-file application
+        shell: bash
         run: |
-          python -m pip install --upgrade pip
-          python -m pip install -r requirements.txt
-
-      - name: Compile Python files
-        run: python -m compileall main.py database.py routes rag app migrations
-
-      - name: Launch readiness tests
-        run: python -m unittest discover -s tests
-
-      - name: Smoke test v2 foundation
-        env:
-          AI_BLUEPRINT_DATABASE_URL: sqlite:////tmp/ai_blueprint_v2_ci.db
-          AI_BLUEPRINT_APP_DATABASE_PATH: /tmp/ai_blueprint_app_ci.db
-          AI_BLUEPRINT_UPLOADS_DIR: /tmp/ai_blueprint_v2_uploads
-          AI_BLUEPRINT_SECRET_KEY_FILE: /tmp/ai_blueprint_v2_secret.key
-          AI_BLUEPRINT_APP_SECRET_KEY_FILE: /tmp/ai_blueprint_app_secret.key
-        run: |
-          rm -f /tmp/ai_blueprint_v2_ci.db*
-          rm -f /tmp/ai_blueprint_app_ci.db*
-          rm -f /tmp/ai_blueprint_v2_secret.key
-          rm -f /tmp/ai_blueprint_app_secret.key
-          rm -rf /tmp/ai_blueprint_v2_uploads
-          python scripts/v2_foundation_smoke.py
-
-      - name: Smoke test v2 hardening
-        env:
-          AI_BLUEPRINT_DATABASE_URL: sqlite:////tmp/ai_blueprint_v2_hardening_ci.db
-          AI_BLUEPRINT_APP_DATABASE_PATH: /tmp/ai_blueprint_app_hardening_ci.db
-          AI_BLUEPRINT_UPLOADS_DIR: /tmp/ai_blueprint_v2_hardening_uploads
-          AI_BLUEPRINT_SECRET_KEY_FILE: /tmp/ai_blueprint_v2_hardening_secret.key
-          AI_BLUEPRINT_APP_SECRET_KEY_FILE: /tmp/ai_blueprint_app_hardening_secret.key
-        run: |
-          python scripts/v2_hardening_smoke.py
+          node - <<'NODE'
+          const fs = require('fs');
+          const html = fs.readFileSync('index.html', 'utf8');
+          if (!html.startsWith('<!doctype html>')) throw new Error('index.html must be a complete HTML document');
+          const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)];
+          if (!scripts.length) throw new Error('No inline application script found');
+          new Function(scripts[scripts.length - 1][1]);
+          const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map(match => match[1]);
+          const duplicates = [...new Set(ids.filter((id, index) => ids.indexOf(id) !== index))];
+          if (duplicates.length) throw new Error(`Duplicate HTML IDs: ${duplicates.join(', ')}`);
+          console.log(`Validated index.html: ${ids.length} IDs, JavaScript syntax OK`);
+          NODE
